@@ -280,7 +280,7 @@ for r in pl:
 players=[]
 for i,rs in byp.items():
     rs.sort(key=lambda r:int(r['week']));z=rs[-1]
-    players.append(dict(id=i,name=z['player_display_name'],pos=z['position'],team=z['team'],status=inj.get((str(wks[0]),z['team'],z['player_display_name']),'') if wks else '',
+    players.append(dict(left=sum(g['game_type']=='REG' and g['game_id'] not in {r['id'] for r in cur} and z['team'] in(g['home_team'],g['away_team']) for g in sg),id=i,name=z['player_display_name'],pos=z['position'],team=z['team'],status=inj.get((str(wks[0]),z['team'],z['player_display_name']),'') if wks else '',
       log=[[int(r['week']),r['opponent_team']]+[int(f(r[c])) for c in LOG] for r in rs]))
 players.sort(key=lambda p:-sum(g[3]*.4+g[7]+g[11] for g in p['log']))
 # ---- injuries: who is out, and who picked up the work in games he missed ----

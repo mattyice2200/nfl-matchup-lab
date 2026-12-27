@@ -1,6 +1,6 @@
 // Loads the data files and draws each [data-draw] part of the page.
 (() => {
-  const FILES = ['ranks','games','flags','history','slate','info','td_players','td_check','players','injuries','results','primer','writeup'];
+  const FILES = ['ranks','games','flags','history','slate','info','td_players','td_check','players','injuries','results','incentives','primer','writeup'];
   const store = {}, calcs = {}, draws = {};
   FILES.forEach(n => store[n] = {status: 'loading', data: []});
   const data = id => {

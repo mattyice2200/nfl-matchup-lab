@@ -78,6 +78,7 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 <button class="ml-tab" role="tab" data-tab="matchups" aria-selected="false">Best matchups</button>
 <button class="ml-tab" role="tab" data-tab="touchdowns" aria-selected="false">Touchdowns</button>
 <button class="ml-tab" role="tab" data-tab="players" aria-selected="false">Players</button>
+<button class="ml-tab" role="tab" data-tab="incentives" aria-selected="false">Incentives</button>
 <button class="ml-tab" role="tab" data-tab="injuries" aria-selected="false">Injuries</button>
 <button class="ml-tab" role="tab" data-tab="experts" aria-selected="false">Expert picks</button>
 <button class="ml-tab" role="tab" data-tab="compare" aria-selected="false">Compare teams</button>
@@ -174,6 +175,20 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 <input class="pl-in" id="pq" type="search" placeholder="Player or team" autocomplete="off" autocorrect="off" spellcheck="false"></div>
 <div class="pl-res" data-draw="plist"></div>
 <div class="dash-skeleton" data-draw="pcard" aria-live="polite"></div>
+</section>
+
+<section class="ml-sec" id="incentives" hidden>
+<style>
+.in-r{padding:10px 0;border-top:1px solid var(--color-border-line)}.in-r p{margin:0;line-height:1.4}
+.in-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.in-top b{font-size:18px;line-height:1.3}.in-top b:last-child{flex:none}.in-r .pl-name{min-height:44px}
+.in-bar{height:8px;border-radius:4px;margin:6px 0;background:color-mix(in srgb,var(--color-fg) 10%,transparent);overflow:hidden}.in-bar i{display:block;height:100%;background:var(--c1)}
+.in-h{grid-column:1/-1;margin:14px 0 0}
+</style>
+<h2 class="ml-h2" id="inc-h">Playing for a bonus</h2>
+<p class="ml-p" data-draw="insum"></p>
+<p class="ml-p ml-m">Contract money tied to season stats, for players who are close. The dollar figure is what he adds by reaching that mark. A raise goes onto next year’s salary. The percentage repeats his own games this season over the games left, so it does not account for the opponent, injuries or teams resting starters.</p>
+<div class="ml-list dash-skeleton" data-draw="inc"></div>
+<p class="ml-s ml-m ml-look">A selection, not every incentive in the league. Terms reported by <a class="ml-a" href="https://overthecap.com/2026-incentives-watch-week-16">Over the Cap</a>, <a class="ml-a" href="https://www.capmechanics.com/nfl/incentives">Cap Mechanics</a> and <a class="ml-a" href="https://www.spotrac.com/nfl/contracts/incentives/matchups">Spotrac</a>. Progress is worked out here from game stats. A bonus is a reason to look at a prop, not proof the team will feed him.</p>
 </section>
 
 <section class="ml-sec" id="injuries" hidden>

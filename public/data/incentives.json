@@ -1,0 +1,312 @@
+[
+ {
+  "key": "Isaiah Likely rec 80",
+  "season": 2026,
+  "player": "Isaiah Likely",
+  "team": "NYG",
+  "stat": "rec",
+  "target": 80,
+  "amount": 250000,
+  "type": "bonus"
+ },
+ {
+  "key": "Isaiah Likely rcy 850",
+  "season": 2026,
+  "player": "Isaiah Likely",
+  "team": "NYG",
+  "stat": "rcy",
+  "target": 850,
+  "amount": 250000,
+  "type": "bonus"
+ },
+ {
+  "key": "Isaiah Likely rctd 10",
+  "season": 2026,
+  "player": "Isaiah Likely",
+  "team": "NYG",
+  "stat": "rctd",
+  "target": 10,
+  "amount": 250000,
+  "type": "bonus"
+ },
+ {
+  "key": "Christian Watson rctd 12",
+  "season": 2026,
+  "player": "Christian Watson",
+  "team": "GB",
+  "stat": "rctd",
+  "target": 12,
+  "amount": 400000,
+  "type": "raise"
+ },
+ {
+  "key": "Christian Watson rec 85",
+  "season": 2026,
+  "player": "Christian Watson",
+  "team": "GB",
+  "stat": "rec",
+  "target": 85,
+  "amount": 400000,
+  "type": "raise"
+ },
+ {
+  "key": "Jacoby Brissett py 3500",
+  "season": 2026,
+  "player": "Jacoby Brissett",
+  "team": "BAL",
+  "stat": "py",
+  "target": 3500,
+  "amount": 1400000,
+  "type": "bonus"
+ },
+ {
+  "key": "Jalen Coker rcy 850",
+  "season": 2026,
+  "player": "Jalen Coker",
+  "team": "CAR",
+  "stat": "rcy",
+  "target": 850,
+  "amount": 1000000,
+  "type": "raise"
+ },
+ {
+  "key": "Deebo Samuel Sr. scr 803",
+  "season": 2026,
+  "player": "Deebo Samuel Sr.",
+  "team": "SF",
+  "stat": "scr",
+  "target": 803,
+  "amount": 500000,
+  "type": "bonus"
+ },
+ {
+  "key": "Deebo Samuel Sr. td 7",
+  "season": 2026,
+  "player": "Deebo Samuel Sr.",
+  "team": "SF",
+  "stat": "td",
+  "target": 7,
+  "amount": 500000,
+  "type": "bonus"
+ },
+ {
+  "key": "Hunter Henry rec 50",
+  "season": 2026,
+  "player": "Hunter Henry",
+  "team": "NE",
+  "stat": "rec",
+  "target": 50,
+  "amount": 400000,
+  "type": "bonus"
+ },
+ {
+  "key": "Jonathan Taylor scr 1500",
+  "season": 2026,
+  "player": "Jonathan Taylor",
+  "team": "IND",
+  "stat": "scr",
+  "target": 1500,
+  "amount": 375000,
+  "type": "bonus"
+ },
+ {
+  "key": "Kenneth Walker III scr 1350",
+  "season": 2026,
+  "player": "Kenneth Walker III",
+  "team": "KC",
+  "stat": "scr",
+  "target": 1350,
+  "amount": 200000,
+  "type": "bonus"
+ },
+ {
+  "key": "Justice Hill ry 500",
+  "season": 2026,
+  "player": "Justice Hill",
+  "team": "BAL",
+  "stat": "ry",
+  "target": 500,
+  "amount": 250000,
+  "type": "bonus"
+ },
+ {
+  "key": "Tyler Allgeier ry 750",
+  "season": 2026,
+  "player": "Tyler Allgeier",
+  "team": "ARI",
+  "stat": "ry",
+  "target": 750,
+  "amount": 250000,
+  "type": "bonus"
+ },
+ {
+  "key": "Tommy Tremble rec 50",
+  "season": 2026,
+  "player": "Tommy Tremble",
+  "team": "CAR",
+  "stat": "rec",
+  "target": 50,
+  "amount": 250000,
+  "type": "bonus"
+ },
+ {
+  "key": "Tommy Tremble rcy 500",
+  "season": 2026,
+  "player": "Tommy Tremble",
+  "team": "CAR",
+  "stat": "rcy",
+  "target": 500,
+  "amount": 250000,
+  "type": "bonus"
+ },
+ {
+  "key": "Keenan Allen rec 70",
+  "season": 2026,
+  "player": "Keenan Allen",
+  "team": "SF",
+  "stat": "rec",
+  "target": 70,
+  "amount": 250000,
+  "type": "bonus"
+ },
+ {
+  "key": "T.J. Hockenson td 6",
+  "season": 2026,
+  "player": "T.J. Hockenson",
+  "team": "MIN",
+  "stat": "td",
+  "target": 6,
+  "amount": 200000,
+  "type": "bonus"
+ },
+ {
+  "key": "T.J. Hockenson rcy 725",
+  "season": 2026,
+  "player": "T.J. Hockenson",
+  "team": "MIN",
+  "stat": "rcy",
+  "target": 725,
+  "amount": 150000,
+  "type": "bonus"
+ },
+ {
+  "key": "T.J. Hockenson rec 70",
+  "season": 2026,
+  "player": "T.J. Hockenson",
+  "team": "MIN",
+  "stat": "rec",
+  "target": 70,
+  "amount": 150000,
+  "type": "bonus"
+ },
+ {
+  "key": "Stefon Diggs rec 65",
+  "season": 2026,
+  "player": "Stefon Diggs",
+  "team": "WAS",
+  "stat": "rec",
+  "target": 65,
+  "amount": 250000,
+  "type": "bonus"
+ },
+ {
+  "key": "Stefon Diggs rcy 750",
+  "season": 2026,
+  "player": "Stefon Diggs",
+  "team": "WAS",
+  "stat": "rcy",
+  "target": 750,
+  "amount": 250000,
+  "type": "bonus"
+ },
+ {
+  "key": "Stefon Diggs rctd 8",
+  "season": 2026,
+  "player": "Stefon Diggs",
+  "team": "WAS",
+  "stat": "rctd",
+  "target": 8,
+  "amount": 250000,
+  "type": "bonus"
+ },
+ {
+  "key": "Khalil Shakir rcy 1000",
+  "season": 2026,
+  "player": "Khalil Shakir",
+  "team": "BUF",
+  "stat": "rcy",
+  "target": 1000,
+  "amount": 150000,
+  "type": "raise"
+ },
+ {
+  "key": "Khalil Shakir rctd 6",
+  "season": 2026,
+  "player": "Khalil Shakir",
+  "team": "BUF",
+  "stat": "rctd",
+  "target": 6,
+  "amount": 150000,
+  "type": "raise"
+ },
+ {
+  "key": "Khalil Shakir rec 80",
+  "season": 2026,
+  "player": "Khalil Shakir",
+  "team": "BUF",
+  "stat": "rec",
+  "target": 80,
+  "amount": 150000,
+  "type": "raise"
+ },
+ {
+  "key": "Chris Rodriguez Jr. rutd 8",
+  "season": 2026,
+  "player": "Chris Rodriguez Jr.",
+  "team": "JAX",
+  "stat": "rutd",
+  "target": 8,
+  "amount": 125000,
+  "type": "raise"
+ },
+ {
+  "key": "Charlie Kolar rec 25",
+  "season": 2026,
+  "player": "Charlie Kolar",
+  "team": "LAC",
+  "stat": "rec",
+  "target": 25,
+  "amount": 100000,
+  "type": "bonus"
+ },
+ {
+  "key": "Noah Gray rec 30",
+  "season": 2026,
+  "player": "Noah Gray",
+  "team": "KC",
+  "stat": "rec",
+  "target": 30,
+  "amount": 150000,
+  "type": "bonus"
+ },
+ {
+  "key": "Treylon Burks rcy 500",
+  "season": 2026,
+  "player": "Treylon Burks",
+  "team": "WAS",
+  "stat": "rcy",
+  "target": 500,
+  "amount": 275000,
+  "type": "bonus"
+ },
+ {
+  "key": "Samaje Perine ry 500",
+  "season": 2026,
+  "player": "Samaje Perine",
+  "team": "CIN",
+  "stat": "ry",
+  "target": 500,
+  "amount": 100000,
+  "type": "bonus"
+ }
+]

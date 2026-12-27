@@ -7,7 +7,7 @@ const C=()=>dash.colors;
 const ready=(e,...ids)=>{const g=ids.map(i=>dash.data(i));if(g.some(x=>x.status==='loading'))return null;e.classList.remove('dash-skeleton');
   if(g.some(x=>x.status!=='ok')){e.replaceChildren(el('p','ml-m','This part could not load its data. Reload to try again.'));return null}return g.map(x=>x.data)};
 const redraw=(...n)=>n.forEach(x=>dash.draw(x));
-const tabs=['grid','matchups','touchdowns','players','injuries','experts','compare','rankings','results'];
+const tabs=['grid','matchups','touchdowns','players','incentives','injuries','experts','compare','rankings','results'];
 const show=(id,link=true)=>{$$('.ml-sec').forEach(s=>s.hidden=s.id!==id);$$('.ml-tab').forEach(t=>{const on=t.dataset.tab===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1});const at=$$('.ml-tab[aria-selected=true]')[0];if(at){const b=at.parentElement;b.scrollLeft=at.offsetLeft-(b.clientWidth-at.offsetWidth)/2}if(link)dash.setLink(id)};
 $$('.ml-tab').forEach((t,i,all)=>{t.addEventListener('click',()=>show(t.dataset.tab));t.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=all[(i+d+all.length)%all.length];n.focus();show(n.dataset.tab)}})});
 if(tabs.includes(location.hash.slice(1)))show(location.hash.slice(1),false);
@@ -132,14 +132,14 @@ const PS={py:['Passing yards',g=>g[3],'pass_gross'],ptd:['Passing TDs',g=>g[4]],
 const PP={QB:['py','ptd','pa','int','ry','td'],RB:['ry','rr','car','rec','rcy','td'],WR:['rcy','rec','tgt','td','rr'],TE:['rcy','rec','tgt','td']};
 const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/-/g,' ').replace(/[^a-z0-9 ]/g,'');
 const P=()=>dash.data('players').data;
-const openPlayer=p=>{S.pid=p.id;S.pst=null;$$('#pq').forEach(i=>i.value='');show('players');redraw('plist','pcard');scrollTo(0,0)};
+const openPlayer=(p,st,line)=>{S.pid=p.id;S.pst=st||null;S.pln=line??null;$$('#pq').forEach(i=>i.value='');show('players');redraw('plist','pcard');scrollTo(0,0)};
 function plink(name,team){const p=P().find(x=>x.name===name&&x.team===team);if(!p)return name;const b=el('button','pl-name',name);b.type='button';b.onclick=()=>openPlayer(p);return b}
 $$('#pq').forEach(i=>{i.addEventListener('input',()=>redraw('plist'));i.addEventListener('keydown',e=>{if(e.key==='Enter'){$$('.pl-res button')[0]?.click();i.blur()}})});
 dash.draw('plist',e=>{const q=plain($$('#pq')[0]?.value||'').trim();if(!q||dash.data('players').status!=='ok'){e.replaceChildren();return}
   const nick=Object.fromEntries(dash.data('slate').data.map(r=>[r.team,r.name])),w=q.split(/\s+/);
   const r=P().filter(p=>{const t=plain(`${p.name} ${p.team} ${nick[p.team]||''} ${p.pos}`);return w.every(x=>(' '+t).includes(' '+x))}).slice(0,8);
   e.replaceChildren(...(r.length?r.map(p=>{const b=el('button','',el('strong','',p.name),el('span','ml-s ml-m',`${p.pos}, ${p.team}`));b.type='button';b.onclick=()=>openPlayer(p);return b}):[el('p','ml-m','No player found with a carry, catch or pass this season.')]))});
-dash.draw('pcard',e=>{if(!ready(e,'players','slate','td_players','games','injuries'))return;const p=P().find(x=>x.id===S.pid);
+dash.draw('pcard',e=>{if(!ready(e,'players','slate','td_players','games','injuries','incentives'))return;const p=P().find(x=>x.id===S.pid);
   if(!p){const top=dash.data('td_players').data.filter(x=>x.week===nowWeek()).slice(0,8).map(x=>P().find(y=>y.name===x.player&&y.team===x.team)).filter(Boolean);
     e.replaceChildren(el('p','ml-p ml-m','See any player’s games, his matchup this week and how often he has cleared a betting line.'),...(top.length?[el('div','ml-sub','Best touchdown chances this week'),el('div','pl-res',...top.map(y=>{const b=el('button','',el('strong','',y.name),el('span','ml-s ml-m',`${y.pos}, ${y.team}`));b.type='button';b.onclick=()=>openPlayer(y);return b}))]:[]));return}
   const g=p.log,n=g.length,avg=f=>g.reduce((s,x)=>s+f(x),0)/n;
@@ -155,7 +155,7 @@ dash.draw('pcard',e=>{if(!ready(e,'players','slate','td_players','games','injuri
    ...[...new Set(PP[p.pos].map(k=>PS[k][2]&&rank(k)).filter(Boolean))].map(t=>el('p','ml-look',t+'.')),
    td?kv('Touchdown chance',`${td.chance}%, fair odds ${td.fair}. ${td.why||''}`):nx?el('p','ml-look ml-m','No touchdown estimate: he is under 12%, out, or has not played lately.'):null,
    pro?kv('Expert',pro.kind==='start'?'Derek Brown likes him this week.':'Derek Brown would avoid him this week.'):null,
-   ...outNote(p,nx),nx?wxLine(dash.data('games').data.find(x=>x.week===nx.week&&(x.home===p.team||x.away===p.team))):null,
+   ...outNote(p,nx),...incNote(p),nx?wxLine(dash.data('games').data.find(x=>x.week===nx.week&&(x.home===p.team||x.away===p.team))):null,
    el('div','ml-sub',`Average over ${n} game${n===1?'':'s'}`),
    el('p','ml-look',PP[p.pos].map(k=>`${PS[k][0]} ${avg(PS[k][1]).toFixed(1)}`).join(', ')+'.')].filter(Boolean));
   const st=el('select','dash-select',...PP[p.pos].map(k=>new Option(PS[k][0],k))),ln=el('input','dash-select'),out=el('div','');st.id='pstat';ln.id='pline';ln.type='number';ln.step='0.5';ln.min='0';ln.inputMode='decimal';ln.style.width='110px';ln.style.minHeight='44px';
@@ -216,4 +216,28 @@ dash.draw('rlist',e=>{if(!ready(e,'results','games','players'))return;const all=
   const word={hit:'Hit',miss:'Miss',void:'Out',push:'Push'};
   e.replaceChildren(...[...by].map(([g,a])=>{const [,,aw,hm]=g.split('_');return el('article','ml-card',el('h3','ml-t',`${aw} at ${hm}`),...a.map(x=>el('div','rs-r',el('b',x.result==='hit'||x.result==='miss'?x.result:'wait',word[x.result]||'Waiting'),x.kind==='td'?el('span','',plink(x.player,x.team),el('span','ml-s ml-m',` ${x.chance}%${x.tier==='long'?', long shot':''}`)):
     el('span','',`${x.name} ${/^(QB|RB|TE|WR) /.test(x.fam)?x.fam:x.fam.toLowerCase()}`,el('span','ml-s ml-m',` #${x.att_rank} vs #${x.dfn_rank}. ${x.actual==null?`Needs over ${x.bar}`:`Had ${x.actual}, needed over ${x.bar}`}`)))))}))});
+
+// ---- contract incentives ----
+const IN={rec:[g=>g[10],n=>n===1?'catch':'catches','rec','receptions'],rcy:[g=>g[11],n=>'receiving yard'+(n===1?'':'s'),'rcy','receiving yards'],rctd:[g=>g[12],n=>'receiving TD'+(n===1?'':'s'),'td','receiving TDs'],rutd:[g=>g[8],n=>'rushing TD'+(n===1?'':'s'),'td','rushing TDs'],
+ ry:[g=>g[7],n=>'rushing yard'+(n===1?'':'s'),'ry','rushing yards'],py:[g=>g[3],n=>'passing yard'+(n===1?'':'s'),'py','passing yards'],scr:[g=>g[7]+g[11],n=>'rushing + receiving yard'+(n===1?'':'s'),'rr','rushing + receiving yards'],td:[g=>g[8]+g[12],n=>'touchdown'+(n===1?'':'s'),'td','touchdowns']};
+const cash=v=>v>=1e6?'$'+(v/1e6).toFixed(v%1e6?1:0)+'M':'$'+Math.round(v/1e3)+'K';
+// chance of getting there: every mix of his own games over the games left
+const reach=(v,need,left)=>{let d=new Map([[0,1]]);for(let i=0;i<left;i++){const e=new Map();for(const [a,p] of d)for(const x of v){const k=Math.min(need,a+x);e.set(k,(e.get(k)||0)+p/v.length)}d=e}return d.get(need)||0};
+const incs=()=>{const yr=dash.data('info').data[0]?.season,out=new Map(dash.data('injuries').data.map(x=>[x.team+x.name,x.status]));
+  return dash.data('incentives').data.filter(x=>x.season===yr).map(x=>{const p=P().find(y=>y.name===x.player&&y.team===x.team),f=IN[x.stat];if(!p||!f)return null;const v=p.log.map(f[0]),now=v.reduce((a,b)=>a+b,0),need=Math.max(0,x.target-now),st=out.get(p.team+p.name)||'';
+    return {...x,p,f,now,need,st,gone:/^(Out|Doubtful|Injured reserve)$/.test(st),one:need?v.filter(y=>y>=need).length:0,n:v.length,pct:need&&p.left?Math.round(100*reach(v,need,p.left)):0}}).filter(Boolean)};
+const incText=x=>`${x.need} ${x.f[1](x.need)}`;
+function incNote(p){return incs().filter(x=>x.p.id===p.id&&x.need&&p.left).map(x=>el('p','ml-look',el('strong','','Contract bonus: '),`${incText(x)} from ${cash(x.amount)}.`))}
+const hot=x=>x.need&&!x.gone&&x.p.left&&x.one/x.n>=.25;
+dash.draw('insum',e=>{if(['incentives','players','injuries','info'].some(i=>dash.data(i).status!=='ok')){e.textContent='—';return}const a=incs(),h=a.filter(x=>hot(x)&&x.amount>=2e5).sort((x,y)=>y.amount*y.one/y.n-x.amount*x.one/x.n).slice(0,3);
+  e.textContent=h.length?'Best mix of close and big money: '+h.map(x=>`${x.player} needs ${incText(x)} for ${cash(x.amount)}`).join('; ')+'.':a.length?'No big bonuses are one good game away right now.':'No incentives are being tracked right now.'});
+dash.draw('inc',e=>{if(!ready(e,'incentives','players','injuries','info'))return;const a=incs(),by=new Map();a.filter(x=>x.need&&x.p.left).forEach(x=>{if(!by.has(x.p.id))by.set(x.p.id,[]);by.get(x.p.id).push(x)});
+  const G=[['One good game away',[]],['Within reach by the end of the season',[]],['Long shots',[]],['Out right now',[]]];
+  for(const l of by.values()){l.sort((x,y)=>y.pct-x.pct);G[l[0].gone?3:l.some(hot)?0:l.some(x=>x.pct>=20)?1:2][1].push(l)}
+  const worth=l=>Math.max(...l.map(x=>x.amount*Math.max(x.one/x.n,.01)));
+  const card=l=>{const p=l[0].p;return el('article','ml-card',el('div','ml-top',el('h3','ml-t',plink(p.name,p.team)),l[0].st?el('span','ml-tag',l[0].st):l.some(x=>hot(x)&&x.amount>=25e4)?el('span','ml-tag strong','Big money, close'):null),el('div','ml-s ml-m',`${p.pos}, ${p.team}. ${p.left} game${p.left===1?'':'s'} left.`),
+    ...l.map(x=>{const i=el('i');i.style.width=Math.min(100,100*x.now/x.target)+'%';const b=el('button','pl-name ml-s','Check this line');b.type='button';b.onclick=()=>openPlayer(p,x.f[2],x.need-.5);
+     return el('div','in-r',el('div','in-top',el('b','',`Needs ${incText(x)}`),el('b','',cash(x.amount)+(x.type==='raise'?' raise':''))),el('div','in-bar',i),el('p','ml-s ml-m',`${x.now} of ${x.target} ${x.f[3]}. He has done that in one game ${x.one} of ${x.n} times.${x.gone?'':` ${x.pct>=99?'Better than 99%':x.pct<1?'Under 1%':'About '+x.pct+'%'} to get there by season’s end.`}`),x.gone?null:b)}))};
+  const done=a.filter(x=>!x.need);
+  e.replaceChildren(...G.filter(g=>g[1].length).flatMap(([t,l])=>[el('h3','ml-t in-h',t),...l.sort((x,y)=>worth(y)-worth(x)).map(card)]),...(done.length?[el('h3','ml-t in-h','Already earned'),el('p','in-h',done.map(x=>`${x.player}, ${cash(x.amount)}${x.type==='raise'?' raise':''} for ${x.target} ${x.f[3]}`).join('; ')+'.')]:[]),...(a.length?[]:[el('p','ml-m','No incentives are being tracked right now.')]))});
 }
