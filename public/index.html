@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NFL Matchup Lab</title>
+<meta name="description" content="Weekly NFL matchup ranks by position, touchdown chances and picks for every game.">
+<meta property="og:title" content="NFL Matchup Lab">
+<meta property="og:description" content="Weekly NFL matchup ranks by position, touchdown chances and picks for every game.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="NFL Lab">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15181b" media="(prefers-color-scheme: dark)">
+<style>
+:root{color-scheme:light dark;--color-bg:light-dark(#fff,#15181b);--color-panel:light-dark(#f6f7f7,#1f2428);--color-fg:light-dark(#16181a,#eef0f1);--color-fg-muted:light-dark(#5b6268,#a9b1b7);--color-border-line:light-dark(#d9dddf,#363d43);--color-ok:#48a064;--color-bad:#cb4540;--c1:light-dark(#2467c9,#6ea3f0);--c2:light-dark(#c2621a,#eb9a56);--font-anthropic-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-anthropic-serif:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--cds-font-size-title:22px;--cds-font-weight-medium:600;--cds-radius:10px;--cds-pad-lg:16px}
+.ml-sec{scroll-margin-top:600px}
+body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--color-fg);overflow-x:clip}
+.dash-select{padding:0 10px;border:1px solid var(--color-border-line);border-radius:8px;background:var(--color-bg);color:var(--color-fg);font:inherit}
+.dash-skeleton{background:var(--color-panel);border-radius:10px;min-height:160px}
+.ml .ml-h1,.ml .ml-big,.ml .ml-tp .big{font-weight:700;letter-spacing:-.01em}
+.ml-foot{margin-top:36px;padding-top:14px;border-top:1px solid var(--color-border-line);font-size:14px;color:var(--color-fg-muted)}.ml-foot p{max-width:75ch;margin:0 0 8px}.ml-foot a{color:inherit}
+</style>
+</head>
+<body>
+<style>
+.ml{font-family:var(--font-anthropic-sans);color:var(--color-fg);max-width:1080px;margin:0 auto;line-height:1.5;--good:color-mix(in srgb,var(--color-ok) 24%,transparent);--poor:color-mix(in srgb,var(--color-bad) 22%,transparent)}
+.ml *{box-sizing:border-box;min-width:0}
+.ml-h1{font:400 clamp(30px,6vw,44px)/1.08 var(--font-anthropic-serif);margin:0 0 8px}
+.ml-h2{font-size:var(--cds-font-size-title);font-weight:var(--cds-font-weight-medium);line-height:1.25;margin:28px 0 4px}
+.ml-p{margin:0 0 12px;max-width:68ch}.ml-m{color:var(--color-fg-muted)}
+.ml-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--color-border-line);margin:16px 0 4px}
+.ml-tab{flex:none;min-height:44px;padding:0 12px;border:0;background:none;color:var(--color-fg-muted);font:inherit;cursor:pointer;border-bottom:3px solid transparent}
+.ml-tab[aria-selected=true]{color:var(--color-fg);font-weight:600;border-color:var(--color-fg)}
+.ml-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}
+.ml-ctl label{display:grid;gap:3px;font-size:14px;color:var(--color-fg-muted)}
+.ml-ctl select{min-height:44px;font-size:16px;max-width:100%}
+.ml :focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.ml-list{display:grid;gap:12px;min-height:200px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.ml-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.ml-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ml-t{font-weight:600;font-size:17px;line-height:1.3;margin:0}
+.ml-s{font-size:14px}.ml-tag{font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--color-border-line);white-space:nowrap}
+.ml-tag.strong{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.ml-vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 2px}.ml-vs>div:last-child{text-align:right}
+.ml-big{font:400 34px/1.1 var(--font-anthropic-serif);font-variant-numeric:tabular-nums}
+.ml-tr{position:relative;height:22px;margin:4px 8px}
+.ml-tr i{position:absolute;top:10px;height:2px;left:0;right:0;background:var(--cds-chart-grid,var(--color-border-line))}
+.ml-tr b{position:absolute;top:7px;height:8px;border-radius:4px;opacity:.35}
+.ml-tr u{position:absolute;top:3px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:3px solid;background:var(--color-panel)}
+.ml-pl{display:grid;gap:2px;padding:12px 16px}.ml-list.tight{gap:8px}.ml-a{color:inherit;text-underline-offset:3px;display:inline-block;padding:10px 0}
+.ml-look{margin:8px 0 0}
+.ml-btn{min-height:44px;padding:0 14px;margin-top:10px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);font:inherit;cursor:pointer}
+.ml-line{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin:6px 0 8px;font-variant-numeric:tabular-nums}
+.ml-scroll{overflow-x:auto;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);min-height:200px}
+.ml-tb{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+.ml-tb th,.ml-tb td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.ml-tb th:first-child,.ml-tb td:first-child{text-align:left;position:sticky;left:0;background:var(--color-panel);z-index:1}
+.ml-tb thead th{font-weight:500;white-space:normal;min-width:84px;vertical-align:bottom}
+.ml-tb button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;text-align:right;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.ml-tb button[aria-pressed=true]{font-weight:700}
+.ml-tb .r{display:block;font-size:13px;color:var(--color-fg-muted)}
+.ml-row{display:grid;grid-template-columns:78px 1fr 78px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--color-border-line)}
+.ml-row .c{border-radius:6px;padding:4px 6px;text-align:center;font-variant-numeric:tabular-nums}.ml-row .c small{display:block;font-size:13px}
+.ml-row .n{text-align:center;font-size:14px}
+.ml-cmp{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));min-height:300px}
+.ml-hb{display:grid;gap:4px;margin-top:10px}.ml-hb div{display:grid;grid-template-columns:128px 1fr 96px;gap:8px;align-items:center;font-size:14px}
+.ml-hb .bar{position:relative;display:block;height:14px;background:color-mix(in srgb,var(--color-fg) 8%,transparent)}.ml-hb .bar s{position:absolute;inset:0 auto 0 0}
+.ml-hb .bar em{position:absolute;top:-3px;bottom:-3px;width:2px;left:50%;background:var(--color-fg)}
+@media print{.ml-tabs,.ml-ctl,.ml-btn{display:none}.ml-sec{break-before:page}.ml-sec:first-of-type{break-before:auto}}
+</style>
+<div class="ml">
+<h1 class="ml-h1" id="title">NFL Matchup Lab</h1>
+<p class="ml-p"><span data-draw="headline" data-source="flags info">—</span></p>
+<div class="ml-tabs" role="tablist" aria-label="Views">
+<button class="ml-tab" role="tab" data-tab="grid" aria-selected="true">Grid</button>
+<button class="ml-tab" role="tab" data-tab="matchups" aria-selected="false">Best matchups</button>
+<button class="ml-tab" role="tab" data-tab="touchdowns" aria-selected="false">Touchdowns</button>
+<button class="ml-tab" role="tab" data-tab="experts" aria-selected="false">Expert picks</button>
+<button class="ml-tab" role="tab" data-tab="compare" aria-selected="false">Compare teams</button>
+<button class="ml-tab" role="tab" data-tab="rankings" aria-selected="false">Rankings</button>
+<button class="ml-tab" role="tab" data-tab="results" aria-selected="false">Do flags win?</button>
+</div>
+
+<section class="ml-sec" id="grid">
+<style>
+.ml-g{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;color:#16181a}
+.ml-g th{background:#262d33;color:#fff;font-weight:600;font-size:13px;line-height:1.2;padding:0;min-width:64px;vertical-align:middle}
+.ml-g th button{font:inherit;color:inherit;background:none;border:0;width:100%;min-height:58px;padding:6px 2px;cursor:pointer}
+.ml-g th button[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.ml-g td{padding:0 6px;height:38px;text-align:center;border:1px solid rgba(0,0,0,.25)}
+.ml-g td.n{background:#000;color:#fff;white-space:nowrap;border-color:#3a3f44;padding:0 6px}
+.ml-g .s{position:sticky;left:0;z-index:1}
+.ml-g td button{font:inherit;color:inherit;background:none;border:0;min-height:38px;padding:0;cursor:pointer}
+.ml-g .o1{border-left:3px solid #f0c64a}.ml-g small{font-size:13px;color:#b9bfc4}
+</style>
+<div class="ml-ctl">
+<label>Week<select class="dash-select" id="gw" data-draw="gw" data-source="slate"></select></label>
+<label>Team<select class="dash-select" id="gt" data-draw="gt" data-source="slate"></select></label>
+<label>Games<select class="dash-select" data-scope><option value="season">Whole season</option><option value="last4">Last 4 games</option></select></label>
+</div>
+<p class="ml-p ml-m">Team ranks: best offense is 1, worst is 32. Opponent ranks: best defense is 1, worst is 32. Green helps the offense, so green on both sides is a good spot. Tap a column to sort, or a team to compare.</p>
+<div class="ml-scroll dash-skeleton" data-draw="grid"></div>
+<p class="ml-s ml-m ml-look">Ranked by yards per game. Passing is the whole team; the rest count only players at that position.</p>
+</section>
+
+<section class="ml-sec" id="matchups" hidden>
+<div class="ml-ctl">
+<label>Week<select class="dash-select" id="wk" data-draw="wk" data-source="games"></select></label>
+<label>Matchup type<select class="dash-select" id="fam"><option value="">All types</option><option>Passing</option><option>Rushing</option><option>QB rushing</option><option>RB rushing</option><option>RB receiving</option><option>TE receiving</option><option>WR receiving</option><option>Scoring</option><option>Pass rush</option><option>Takeaways</option></select></label>
+</div>
+<h2 class="ml-h2" id="best">Best matchups</h2>
+<p class="ml-p ml-m">A top-10 unit facing an opponent ranked at least 9 spots worse. Strong means 20 or more. On each line, #1 is at the left and #32 at the right.</p>
+<div class="ml-list dash-skeleton" data-draw="picks"></div>
+<div data-draw="more"></div>
+<h2 class="ml-h2" id="games">Every game</h2>
+<p class="ml-p ml-m">Player names come from recent usage and the schedule’s listed quarterbacks. Check injuries and the current line before betting.</p>
+<div class="ml-list dash-skeleton" data-draw="games"></div>
+</section>
+
+<section class="ml-sec" id="touchdowns" hidden>
+<style>
+.ml-td{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+.ml-td th{font-size:13px;font-weight:500;line-height:1.25;text-align:right;vertical-align:bottom;padding:8px 5px;color:var(--color-fg-muted);border-bottom:1px solid var(--color-border-line)}
+.ml-td td{text-align:right;padding:9px 5px;border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.ml-td th:first-child,.ml-td td:first-child{text-align:left;padding-left:0}
+.ml-td strong{display:block;font-weight:600;line-height:1.3}.ml-td small{display:block;font-size:13px;color:var(--color-fg-muted);line-height:1.35}
+.ml-tp{display:grid;grid-template-columns:62px 1fr;gap:2px 10px;padding:9px 0;border-top:1px solid var(--color-border-line)}.ml-tp .big{font:400 26px/1.1 var(--font-anthropic-serif);font-variant-numeric:tabular-nums}.ml-tp p{margin:0;line-height:1.35}.ml-sub{font-size:14px;font-weight:600;margin:12px 0 4px}
+.ml-td .big{font-weight:700;font-size:18px}
+</style>
+<div class="ml-ctl">
+<label>Week<select class="dash-select" id="tw" data-draw="tw" data-source="td_players"></select></label>
+</div>
+<p class="ml-p" data-draw="tdsum" data-source="td_players"></p>
+<h2 class="ml-h2" id="td-games">Picks for every game</h2>
+<p class="ml-p ml-m">Chance is an estimate that the player runs in or catches at least one touchdown. Fair odds are the break-even price for that chance: a bet is only worth a look if your sportsbook pays more.</p>
+<p class="ml-p ml-m">Long shots are less likely to score, but have goal-line work or fewer touchdowns than their chances usually produce.</p>
+<div class="ml-list dash-skeleton" data-draw="tdgames"></div>
+<h2 class="ml-h2" id="td-players">Everyone, most likely first</h2>
+<div class="ml-ctl"><label>Position<select class="dash-select" id="tp"><option value="">All</option><option>RB</option><option>WR</option><option>TE</option><option>QB</option></select></label></div>
+<div class="dash-skeleton" data-draw="tdlist"></div>
+<div data-draw="tdmore"></div>
+<p class="ml-s ml-m ml-look">Near goal is his carries and targets inside the 10-yard line over the team’s last 4 games. The estimate uses where each carry and target came from, recent role, the opponent and the betting line. Players back from a long absence may be missing. Check who is active.</p>
+<h2 class="ml-h2" id="td-grid">Touchdown grid</h2>
+<p class="ml-p ml-m">Same idea as the first tab, ranked by touchdowns per game. Green on both sides is a good spot. Ties share a rank.</p>
+<div class="ml-ctl"><label>Games<select class="dash-select" data-scope><option value="season">Whole season</option><option value="last4">Last 4 games</option></select></label></div>
+<div class="ml-scroll dash-skeleton" data-draw="tdgrid"></div>
+<h2 class="ml-h2" id="td-check">Has the estimate been right?</h2>
+<p class="ml-p ml-m">Each week from week 5 on was replayed using only what was known before kickoff. The closer the two percentages, the better. This tests the estimate, not whether it beats sportsbook prices.</p>
+<div class="dash-skeleton" data-draw="tdcheck"></div>
+</section>
+
+<section class="ml-sec" id="experts" hidden>
+<h2 class="ml-h2" id="experts-h">What the pro says</h2>
+<div data-draw="brief" data-source="writeup info"></div>
+<h2 class="ml-h2" id="starts">Players he likes</h2>
+<p class="ml-p ml-m">A selection from his must-starts in games still to play. “Stats agree” means the rankings also flag a matchup for his position or his team’s offense.</p>
+<div class="ml-list dash-skeleton" data-draw="starts" data-source="pro"></div>
+<h2 class="ml-h2" id="fades">Players he would avoid</h2>
+<p class="ml-p ml-m">“Stats disagree” means the rankings flag a good matchup, but he is still out on the player.</p>
+<div class="ml-list dash-skeleton" data-draw="fades" data-source="pro"></div>
+</section>
+
+<section class="ml-sec" id="compare" hidden>
+<div class="ml-ctl">
+<label>Team<select class="dash-select" id="ta" data-draw="ta" data-source="ranks"></select></label>
+<label>Opponent<select class="dash-select" id="tb" data-draw="tb" data-source="ranks"></select></label>
+<label>Games<select class="dash-select" data-scope><option value="season">Whole season</option><option value="last4">Last 4 games</option></select></label>
+</div>
+<p class="ml-p ml-m">Green is a top-10 rank and red is a bottom-10 rank. For defenses, #1 allows the least, or forces the most sacks and turnovers.</p>
+<div class="ml-cmp dash-skeleton" data-draw="cmp" data-source="ranks"></div>
+</section>
+
+<section class="ml-sec" id="rankings" hidden>
+<div class="ml-ctl">
+<label>Side<select class="dash-select" id="side"><option value="off">Offense</option><option value="def">Defense (what it allows)</option></select></label>
+<label>Games<select class="dash-select" data-scope><option value="season">Whole season</option><option value="last4">Last 4 games</option></select></label>
+</div>
+<p class="ml-p ml-m">Tap a column to sort. EPA is expected points added: how much each play helped the offense score.</p>
+<div class="ml-scroll dash-skeleton" data-draw="table" data-source="ranks"></div>
+</section>
+
+<section class="ml-sec" id="results" hidden>
+<h2 class="ml-h2" id="results-h">How often flagged matchups paid off</h2>
+<p class="ml-p">A flag is a place to look, not a winning bet by itself. Top-10 units tend to drift back toward average, so each flag is compared with other top-10 units that had no flag that week.</p>
+<p class="ml-p ml-m">Everything except scoring counts as a hit when the unit beat its own season average going in. Scoring counts as a hit when the team beat the total implied by the betting line. The black mark is 50%. At standard -110 odds a bet needs about 52.4% to break even.</p>
+<div class="ml-ctl"><label>Period<select class="dash-select" id="per"><option value="past">Past seasons</option><option value="now">This season</option></select></label></div>
+<div class="ml-list dash-skeleton" data-draw="hist" data-source="history"></div>
+</section>
+<footer class="ml-foot">
+<p>Stats and betting lines: <a href="https://github.com/nflverse/nflverse-data">nflverse</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with ranks and estimates worked out here. Not affiliated with the NFL or FantasyPros.</p>
+<p>For information and entertainment. These are estimates, not guarantees. Bet only where it is legal and you are of age. If gambling is a problem for you or someone you know, call or text 1-800-GAMBLER.</p>
+</footer>
+</div>
+<script src="dash.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
