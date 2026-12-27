@@ -1,11 +1,16 @@
 name: Refresh NFL data
 on:
-  schedule: # UTC: Tuesday and Friday afternoon, Sunday morning (Eastern)
+  push:
+    branches: [main]
+    paths: ['scripts/**', '.github/workflows/refresh.yml']
+  schedule: # UTC: every morning, plus Tuesday and Friday afternoon (Eastern)
     - cron: '37 17 * * 2,5'
-    - cron: '7 15 * * 0'
+    - cron: '7 15 * * *'
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: refresh
 jobs:
   refresh:
     runs-on: ubuntu-latest
