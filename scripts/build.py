@@ -283,12 +283,59 @@ for i,rs in byp.items():
     players.append(dict(id=i,name=z['player_display_name'],pos=z['position'],team=z['team'],status=inj.get((str(wks[0]),z['team'],z['player_display_name']),'') if wks else '',
       log=[[int(r['week']),r['opponent_team']]+[int(f(r[c])) for c in LOG] for r in rs]))
 players.sort(key=lambda p:-sum(g[3]*.4+g[7]+g[11] for g in p['log']))
+# ---- injuries: who is out, and who picked up the work in games he missed ----
+snaps={(int(r['week']),r['team'],r['player']):f(r['offense_snaps']) for r in get(f'snap_counts/snap_counts_{SEASON}.csv',False)}
+R=get(f'weekly_rosters/roster_weekly_{SEASON}.csv',False);rw=dd(int)
+for r in R: rw[r['team']]=max(rw[r['team']],int(r['week']))
+ros={(r['team'],r['gsis_id']):r['status'] for r in R if int(r['week'])==rw[r['team']]}
+use=dd(dict)  # (team, player id) -> week -> (pass attempts, carries, targets)
+who={}
+for r in pl:
+    if r['position'] in SKILL: use[r['team'],r['player_id']][int(r['week'])]=(f(r['attempts']),f(r['carries']),f(r['targets']));who[r['player_id']]=(r['player_display_name'],r['position'],r['team'])
+tw=dd(set)
+for r in cur: tw[r['t']].add(r['w'])
+reported={(r[0],r[1]) for r in inj};injuries=[]
+mean=lambda v:sum(v)/len(v) if v else 0
+for t in NICK:
+    g=next((g for g in sorted(open_,key=lambda g:(int(g['week']),g['gameday'])) if t in(g['home_team'],g['away_team'])),None)
+    if not g or int(g['week']) not in wks: continue
+    def status(i):
+        if ros.get((t,i))=='RES': return 'Injured reserve'
+        s=inj.get((g['week'],t,who[i][0]),'')
+        if s: return s
+        if (g['week'],t) not in reported and max(tw[t]) not in use[t,i] and ros.get((t,i))=='INA': return 'Missed last game'
+        return ''
+    mates=[i for (tt,i) in use if tt==t and who[i][2]==t]
+    st={i:status(i) for i in mates}
+    for i in mates:
+        n,pos,_=who[i];u=use[t,i];missed=[w for w in sorted(tw[t]) if w not in u and w>min(u)]
+        big=mean([a for a,_,_ in u.values()])>=15 if pos=='QB' else mean([c+x for _,c,x in u.values()])>=4.5
+        gone=len([w for w in tw[t] if w>max(u)])
+        if not st[i] or not big or gone>4 or len(u)<min(3,len(tw[t])/2): continue  # regulars only; long absences are already in the averages
+        gain=[]
+        for j in mates:
+            if j==i or st[j] in('Out','Doubtful','Injured reserve','Missed last game'): continue
+            if who[j][1] not in {'QB':('QB',),'RB':('RB',),'WR':('WR','TE'),'TE':('TE','WR')}[pos]: continue
+            v=use[t,j];k=(lambda z:z[0]) if pos=='QB' else (lambda z:z[1]+z[2])
+            a=[k(v[w]) for w in v if w in u];b=[k(v[w]) for w in v if w in missed]
+            if b and mean(b)-mean(a)>=1.5 and mean(b)>=3: gain.append(dict(name=who[j][0],pos=who[j][1],team=t,before=round(mean(a),1),after=round(mean(b),1),n=len(b)))
+        gain.sort(key=lambda r:r['before']-r['after'])
+        nxt=[who[j][0] for j in sorted((j for j in mates if j!=i and who[j][1]==pos and st[j] not in('Out','Doubtful','Injured reserve','Missed last game') and max(use[t,j])>=max(tw[t])-2),key=lambda j:-mean([sum(z) for w,z in use[t,j].items() if w>max(tw[t])-4]))][:2]
+        injuries.append(dict(key=f"{g['week']} {i}",week=int(g['week']),game=g['game_id'],name=n,pos=pos,team=t,opp=g['home_team'] if t==g['away_team'] else g['away_team'],status=st[i],attempts=round(mean([a for a,_,_ in u.values()]),1),carries=round(mean([c for _,c,_ in u.values()]),1),targets=round(mean([x for _,_,x in u.values()]),1),missed=len(missed),gain=gain[:3],next=nxt))
+rank_={'Out':0,'Injured reserve':0,'Doubtful':1,'Missed last game':2,'Questionable':3}
+injuries.sort(key=lambda r:(rank_.get(r['status'],4),-(r['attempts']+r['carries']+r['targets'])))
+venue={g['game_id']:g for g in sg}
+for r in games: r.update(outdoor='yes' if venue[r['id']]['roof']=='outdoors' else 'no',sid=venue[r['id']]['stadium_id'])
+# facts used to grade earlier picks (not published)
+actuals=dict(team={f"{r['id']} {r['t']}":{k:r[k] for k in('pts','ry','py','sk','to','qbr','rbr','rbc','tec','wrc')} for r in cur},
+  td={f"{r['game_id']} {r['player_id']}":f(r['rushing_tds'])+f(r['receiving_tds']) for r in pl},
+  snaps=[f"{w} {t} {n}" for (w,t,n),s in snaps.items() if s>0],snap_weeks=sorted({f"{w} {t}" for (w,t,n) in snaps}))
 counted={r['id'] for r in cur}  # final scores can post hours before the stats do
 lastg=max((g for g in sg if g['game_id'] in counted),key=lambda g:g['gameday'])
-info=[dict(season=SEASON,week=wks[0] if wks else None,through=datetime.strptime(lastg['gameday'],'%Y-%m-%d').strftime('%b %-d, %Y'),through_week=int(lastg['week']),games=len(games))]
+info=[dict(season=SEASON,week=wks[0] if wks else None,through=datetime.strptime(lastg['gameday'],'%Y-%m-%d').strftime('%b %-d, %Y'),through_week=int(lastg['week']),counted=len(counted),waiting=sum(done(g) and g['game_id'] not in counted for g in sg),games=len(games))]
 os.makedirs('out',exist_ok=True)
 me=open(os.path.abspath(__file__)).read()
-for n,rows in(('ranks',ranks),('games',games),('flags',fl),('history',hist),('slate',slate),('td_players',tdp),('td_check',tdh),('players',players),('info',info)):
+for n,rows in(('ranks',ranks),('games',games),('flags',fl),('history',hist),('slate',slate),('td_players',tdp),('td_check',tdh),('players',players),('injuries',injuries),('_actuals',actuals),('info',info)):
     meta=[dict(label='Source',value='nflverse public data (github.com/nflverse)')]+([dict(label='build.py',value=me,type='code',lang='python')] if n=='info' else [])
     json.dump(dict(rows=rows,meta=meta),open(f'out/{n}.json','w'),ensure_ascii=False,allow_nan=False)
 assert len(ranks)==32*18*2*2,len(ranks)

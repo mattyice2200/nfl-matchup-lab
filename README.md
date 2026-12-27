@@ -4,7 +4,9 @@ A free, public site with weekly NFL matchup ranks, touchdown chances and picks. 
 
 - `public/` is the site. Vercel serves it as is.
 - `scripts/refresh.py` rebuilds `public/data` from [nflverse](https://github.com/nflverse/nflverse-data) (Python 3, no packages).
-- `.github/workflows/refresh.yml` runs it Tuesday, Friday and Sunday and commits the result, which makes Vercel publish it. To run it now: Actions, Refresh NFL data, Run workflow.
-- `public/data/primer.json` and `writeup.json` hold the expert picks. The refresh does not touch them.
+- `scripts/results.py` locks each pick at kickoff and grades it later. The record is `public/data/results.json`; do not delete it.
+- `.github/workflows/refresh.yml` runs the refresh Tuesday, Friday and Sunday and commits the result, which makes Vercel publish it. To run it now: Actions, Refresh NFL data, Run workflow.
+- `public/data/primer.json`, `writeup.json` and `incentives.json` are kept by hand. The refresh does not touch them.
+- Weather comes from [Open-Meteo](https://open-meteo.com/) in the visitor's browser (free for non-commercial use).
 
 GitHub pauses scheduled workflows in a public repo after 60 days with no activity. If that happens in the off-season, turn it back on in the Actions tab.

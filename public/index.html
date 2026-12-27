@@ -78,10 +78,11 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 <button class="ml-tab" role="tab" data-tab="matchups" aria-selected="false">Best matchups</button>
 <button class="ml-tab" role="tab" data-tab="touchdowns" aria-selected="false">Touchdowns</button>
 <button class="ml-tab" role="tab" data-tab="players" aria-selected="false">Players</button>
+<button class="ml-tab" role="tab" data-tab="injuries" aria-selected="false">Injuries</button>
 <button class="ml-tab" role="tab" data-tab="experts" aria-selected="false">Expert picks</button>
 <button class="ml-tab" role="tab" data-tab="compare" aria-selected="false">Compare teams</button>
 <button class="ml-tab" role="tab" data-tab="rankings" aria-selected="false">Rankings</button>
-<button class="ml-tab" role="tab" data-tab="results" aria-selected="false">Do flags win?</button>
+<button class="ml-tab" role="tab" data-tab="results" aria-selected="false">Results</button>
 </div>
 
 <section class="ml-sec" id="grid">
@@ -175,6 +176,13 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 <div class="dash-skeleton" data-draw="pcard" aria-live="polite"></div>
 </section>
 
+<section class="ml-sec" id="injuries" hidden>
+<h2 class="ml-h2" id="inj-h">Who is out and who gets the work</h2>
+<p class="ml-p ml-m">Regulars who are out or in doubt for their team’s next game, and how teammates’ workloads changed in games he missed. For receivers and backs, workload is carries plus targets. One or two games is a small sample.</p>
+<p class="ml-p ml-m">Final injury reports come out about two days before a game. Until then this shows who missed the last one.</p>
+<div class="ml-list dash-skeleton" data-draw="inj"></div>
+</section>
+
 <section class="ml-sec" id="experts" hidden>
 <h2 class="ml-h2" id="experts-h">What the pro says</h2>
 <div data-draw="brief" data-source="writeup info"></div>
@@ -206,6 +214,22 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 </section>
 
 <section class="ml-sec" id="results" hidden>
+<style>
+.rs-t{border-collapse:collapse;width:100%;max-width:680px;font-variant-numeric:tabular-nums}
+.rs-t th{font-size:13px;font-weight:500;color:var(--color-fg-muted);text-align:right;padding:8px 6px;border-bottom:1px solid var(--color-border-line);line-height:1.25;vertical-align:bottom}
+.rs-t td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--color-border-line)}
+.rs-t th:first-child,.rs-t td:first-child{text-align:left;padding-left:0}
+.rs-r{display:grid;grid-template-columns:52px 1fr;gap:2px 10px;padding:8px 0;border-top:1px solid var(--color-border-line);line-height:1.35}
+.rs-r b{font-size:14px}.rs-r b.hit{color:light-dark(#1f7a3d,#6fcf8b)}.rs-r b.miss{color:light-dark(#b3322b,#f08a82)}.rs-r b.wait{font-weight:400;color:var(--color-fg-muted)}
+</style>
+<h2 class="ml-h2" id="record">How the picks are doing</h2>
+<p class="ml-p" data-draw="rsum"></p>
+<p class="ml-p ml-m">Every pick is locked at kickoff and graded when the stats post, wins and losses both. Tracking began with the Sunday games of week 16, 2026.</p>
+<div class="dash-skeleton" data-draw="rtable"></div>
+<p class="ml-s ml-m ml-look">Expected is how many should hit if the touchdown percentages are right, or the hit rate for that kind of matchup from 2019 to 2025. A touchdown pick hits if he runs in or catches one. A matchup hits if the unit beats its own average, or for scoring, the total implied by the betting line. Players who did not play are not counted.</p>
+<h2 class="ml-h2" id="record-list">Every pick</h2>
+<div class="ml-ctl"><label>Week<select class="dash-select" id="rw" data-draw="rw"></select></label><label>Show<select class="dash-select" id="rk"><option value="td">Touchdown picks</option><option value="mu">Matchups</option></select></label></div>
+<div class="ml-list dash-skeleton" data-draw="rlist"></div>
 <h2 class="ml-h2" id="results-h">How often flagged matchups paid off</h2>
 <p class="ml-p">A flag is a place to look, not a winning bet by itself. Top-10 units tend to drift back toward average, so each flag is compared with other top-10 units that had no flag that week.</p>
 <p class="ml-p ml-m">Everything except scoring counts as a hit when the unit beat its own season average going in. Scoring counts as a hit when the team beat the total implied by the betting line. The black mark is 50%. At standard -110 odds a bet needs about 52.4% to break even.</p>
@@ -213,7 +237,7 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 <div class="ml-list dash-skeleton" data-draw="hist" data-source="history"></div>
 </section>
 <footer class="ml-foot">
-<p>Stats and betting lines: <a href="https://github.com/nflverse/nflverse-data">nflverse</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with ranks and estimates worked out here. Not affiliated with the NFL or FantasyPros.</p>
+<p>Weather: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), loaded from their server when you open the page. Stats and betting lines: <a href="https://github.com/nflverse/nflverse-data">nflverse</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with ranks and estimates worked out here. Not affiliated with the NFL or FantasyPros.</p>
 <p>For information and entertainment. These are estimates, not guarantees. Bet only where it is legal and you are of age. If gambling is a problem for you or someone you know, call or text 1-800-GAMBLER.</p>
 </footer>
 </div>

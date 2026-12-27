@@ -7,7 +7,7 @@ const C=()=>dash.colors;
 const ready=(e,...ids)=>{const g=ids.map(i=>dash.data(i));if(g.some(x=>x.status==='loading'))return null;e.classList.remove('dash-skeleton');
   if(g.some(x=>x.status!=='ok')){e.replaceChildren(el('p','ml-m','This part could not load its data. Reload to try again.'));return null}return g.map(x=>x.data)};
 const redraw=(...n)=>n.forEach(x=>dash.draw(x));
-const tabs=['grid','matchups','touchdowns','players','experts','compare','rankings','results'];
+const tabs=['grid','matchups','touchdowns','players','injuries','experts','compare','rankings','results'];
 const show=(id,link=true)=>{$$('.ml-sec').forEach(s=>s.hidden=s.id!==id);$$('.ml-tab').forEach(t=>{const on=t.dataset.tab===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1});const at=$$('.ml-tab[aria-selected=true]')[0];if(at){const b=at.parentElement;b.scrollLeft=at.offsetLeft-(b.clientWidth-at.offsetWidth)/2}if(link)dash.setLink(id)};
 $$('.ml-tab').forEach((t,i,all)=>{t.addEventListener('click',()=>show(t.dataset.tab));t.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=all[(i+d+all.length)%all.length];n.focus();show(n.dataset.tab)}})});
 if(tabs.includes(location.hash.slice(1)))show(location.hash.slice(1),false);
@@ -21,7 +21,7 @@ $$('[data-scope]').forEach(s=>s.addEventListener('change',()=>{S.scope=s.value;$
 dash.draw('headline',e=>{const f=dash.data('flags'),i=dash.data('info');if(f.status!=='ok'||i.status!=='ok'||!i.data[0]){e.textContent='—';return}
   const n=i.data[0],t=f.data.filter(r=>r.week===n.week),b=t[0];
   if(n.week==null){e.textContent='The season is over. Matchups return when the next schedule has games to play.';return}
-  e.textContent=(b?`Top matchup left in week ${n.week}: ${b.text} `:`No matchup clears the bar in week ${n.week}. `)+`Rankings include games through ${n.through}.`});
+  e.textContent=(b?`Top matchup left in week ${n.week}: ${b.text} `:`No matchup clears the bar in week ${n.week}. `)+`Rankings include games through ${n.through}${n.waiting?`, with ${n.waiting} finished game${n.waiting===1?'':'s'} still waiting on stats`:''}.`});
 dash.draw('wk',e=>{const g=dash.data('games');const w=g.status==='ok'?[...new Map(g.data.map(r=>[r.week,r.week_name]))]:[];if(S.wk==null&&w.length)S.wk=w[0][0];
   e.replaceChildren(...w.map(([k,n])=>new Option(n,k)));e.value=S.wk;e.onchange=()=>{S.wk=+e.value;S.all=false;redraw('picks','more','games')}});
 const wkOf=()=>S.wk??dash.data('games').data[0]?.week;
@@ -61,7 +61,7 @@ dash.draw('tdgames',e=>{if(!ready(e,'td_players','games'))return;const all=tdAll
    return el('div','ml-tp',el('div','',el('span','big',m('chance',x.chance),'%'),el('div','ml-s ml-m',m('fair',x.fair))),el('div','',el('strong','',plink(x.player,x.team)),el('span','ml-s ml-m',` ${x.pos}, ${x.team}`),el('p','ml-s ml-m',m('why',x.why)),n?el('p','ml-s',n):null))};
   const grp=(t,r)=>r.length?[el('div','ml-sub',t),...r.map(one)]:[];
   e.replaceChildren(...g.map(x=>{const r=all.filter(p=>p.game===x.id),top=r.filter(p=>p.pick==='top'),lg=r.filter(p=>p.pick==='long');
-   return el('article','ml-card',el('div','ml-top',el('h3','ml-t',`${x.away_name} at ${x.home_name}`),el('span','ml-s ml-m',x.kick)),...grp('Best chances',top),...grp('Long shots',lg),top.length?null:el('p','ml-m','No player clears 12% here.'))}))});
+   return el('article','ml-card',el('div','ml-top',el('h3','ml-t',`${x.away_name} at ${x.home_name}`),el('span','ml-s ml-m',x.kick)),wxLine(x),...grp('Best chances',top),...grp('Long shots',lg),top.length?null:el('p','ml-m','No player clears 12% here.'))}))});
 dash.draw('tdlist',e=>{if(!ready(e,'td_players'))return;e.classList.remove('dash-skeleton');const r=tdRows();if(!r.length){e.replaceChildren(el('p','ml-m','No players to show.'));return}
   const h=(f,l)=>{const t=el('th','',l);t.dataset.field=f;t.scope='col';return t};
   const t=el('table','ml-td',el('thead','',el('tr','',h('player','Player'),h('chance','Chance %'),h('fair','Fair odds'),h('tds','TDs'),h('near','Near goal'))),
@@ -89,7 +89,7 @@ dash.draw('games',e=>{const d=ready(e,'games');if(!d)return;const g=d[0].filter(
    const b=el('button','ml-btn','Compare all stats');b.type='button';b.onclick=()=>{S.a=r.away;S.b=r.home;show('compare');redraw('ta','tb','cmp');$$('.ml-tabs')[0]?.scrollIntoView()};
    return el('article','ml-card',el('div','ml-top',el('h3','ml-t',`${r.away_name} at ${r.home_name}`),el('span','ml-s ml-m',r.kick)),
     el('div','ml-line',el('span','',m('line',r.line)),r.total!=null?el('span','','Total ',m('total',r.total)):null,r.away_implied!=null?el('span','ml-m','Implied score: '+r.away+' ',m('away_implied',r.away_implied),', '+r.home+' ',m('home_implied',r.home_implied)):null),
-    el('div','',m('summary',r.summary)),r.look?el('p','ml-look',el('strong','','Where to look: '),m('look',r.look),'.'):null,b)}))});
+    el('div','',m('summary',r.summary)),r.look?el('p','ml-look',el('strong','','Where to look: '),m('look',r.look),'.'):null,wxLine(r),b)}))});
 
 dash.calc('pro',{inputs:['primer','flags'],title:'Expert picks against the rankings',description:'Each pick checked against the matchup flags for that player’s team',fn:(primer,flags)=>primer.map(p=>{
   const want={QB:['Passing','Scoring'],RB:['RB rushing','Rushing','RB receiving','Scoring'],TE:['TE receiving','Passing','Scoring'],WR:['WR receiving','Passing','Scoring']}[p.pos]||[];
@@ -139,7 +139,7 @@ dash.draw('plist',e=>{const q=plain($$('#pq')[0]?.value||'').trim();if(!q||dash.
   const nick=Object.fromEntries(dash.data('slate').data.map(r=>[r.team,r.name])),w=q.split(/\s+/);
   const r=P().filter(p=>{const t=plain(`${p.name} ${p.team} ${nick[p.team]||''} ${p.pos}`);return w.every(x=>(' '+t).includes(' '+x))}).slice(0,8);
   e.replaceChildren(...(r.length?r.map(p=>{const b=el('button','',el('strong','',p.name),el('span','ml-s ml-m',`${p.pos}, ${p.team}`));b.type='button';b.onclick=()=>openPlayer(p);return b}):[el('p','ml-m','No player found with a carry, catch or pass this season.')]))});
-dash.draw('pcard',e=>{if(!ready(e,'players','slate','td_players'))return;const p=P().find(x=>x.id===S.pid);
+dash.draw('pcard',e=>{if(!ready(e,'players','slate','td_players','games','injuries'))return;const p=P().find(x=>x.id===S.pid);
   if(!p){const top=dash.data('td_players').data.filter(x=>x.week===nowWeek()).slice(0,8).map(x=>P().find(y=>y.name===x.player&&y.team===x.team)).filter(Boolean);
     e.replaceChildren(el('p','ml-p ml-m','See any player’s games, his matchup this week and how often he has cleared a betting line.'),...(top.length?[el('div','ml-sub','Best touchdown chances this week'),el('div','pl-res',...top.map(y=>{const b=el('button','',el('strong','',y.name),el('span','ml-s ml-m',`${y.pos}, ${y.team}`));b.type='button';b.onclick=()=>openPlayer(y);return b}))]:[]));return}
   const g=p.log,n=g.length,avg=f=>g.reduce((s,x)=>s+f(x),0)/n;
@@ -155,6 +155,7 @@ dash.draw('pcard',e=>{if(!ready(e,'players','slate','td_players'))return;const p
    ...[...new Set(PP[p.pos].map(k=>PS[k][2]&&rank(k)).filter(Boolean))].map(t=>el('p','ml-look',t+'.')),
    td?kv('Touchdown chance',`${td.chance}%, fair odds ${td.fair}. ${td.why||''}`):nx?el('p','ml-look ml-m','No touchdown estimate: he is under 12%, out, or has not played lately.'):null,
    pro?kv('Expert',pro.kind==='start'?'Derek Brown likes him this week.':'Derek Brown would avoid him this week.'):null,
+   ...outNote(p,nx),nx?wxLine(dash.data('games').data.find(x=>x.week===nx.week&&(x.home===p.team||x.away===p.team))):null,
    el('div','ml-sub',`Average over ${n} game${n===1?'':'s'}`),
    el('p','ml-look',PP[p.pos].map(k=>`${PS[k][0]} ${avg(PS[k][1]).toFixed(1)}`).join(', ')+'.')].filter(Boolean));
   const st=el('select','dash-select',...PP[p.pos].map(k=>new Option(PS[k][0],k))),ln=el('input','dash-select'),out=el('div','');st.id='pstat';ln.id='pline';ln.type='number';ln.step='0.5';ln.min='0';ln.inputMode='decimal';ln.style.width='110px';ln.style.minHeight='44px';
@@ -168,6 +169,51 @@ dash.draw('pcard',e=>{if(!ready(e,'players','slate','td_players'))return;const p
   st.onchange=()=>{ln.value=base();upd()};ln.oninput=upd;
   chk.append(el('h3','ml-t','How often does he go over?'),el('div','ml-ctl',el('label','','Stat',st),el('label','','Line',ln)),out,el('p','ml-s ml-m','Past games only, and a handful of games is a small sample. The line starts near his average, so type in your sportsbook’s number.'));
   const H=p.pos==='QB'?[['Pass yds',3],['TD',4],['INT',5],['Rush yds',7],['Rush TD',8]]:p.pos==='RB'?[['Carries',6],['Rush yds',7],['Rush TD',8],['Catches',10],['Rec yds',11],['Rec TD',12]]:[['Targets',9],['Catches',10],['Rec yds',11],['Rec TD',12],['Rush yds',7]];
+  const dv=nx?defCard(p,nx):null;
   const log=el('div','ml-card',el('h3','ml-t','Game log'),el('div','pl-log',el('table','ml-td',el('thead','',el('tr','',el('th','','Week'),...H.map(h=>el('th','',h[0])))),el('tbody','',...g.slice().reverse().map(x=>el('tr','',el('td','',`${x[0]} vs ${x[1]}`),...H.map(h=>el('td','',String(x[h[1]])))))))));
-  upd();e.replaceChildren(el('div','pl-grid',side,chk),el('div','pl-grid',log));e.lastChild.style.marginTop='12px'});
+  upd();e.replaceChildren(el('div','pl-grid',side,chk),el('div','pl-grid',...[dv,log].filter(Boolean)));e.lastChild.style.marginTop='12px'});
+
+// ---- how the opponent has done against his position ----
+function defCard(p,nx){const w=new Map();for(const x of P())if(x.pos===p.pos)for(const g of x.log)if(g[1]===nx.opp){if(!w.has(g[0]))w.set(g[0],[]);w.get(g[0]).push([x,g])}
+  const k=p.pos==='QB'?g=>g[3]:p.pos==='RB'?g=>g[7]+g[11]:g=>g[11],lab=p.pos==='QB'?'Pass yds':p.pos==='RB'?'Rush + rec yds':'Rec yds',t=p.pos==='QB'?g=>g[4]:g=>g[8]+g[12];
+  const r=[...w].sort((a,b)=>b[0]-a[0]).slice(0,6).map(([wk,a])=>[wk,...a.sort((x,y)=>k(y[1])-k(x[1]))[0]]);if(!r.length)return null;
+  const av=r.reduce((s,x)=>s+k(x[2]),0)/r.length,tdn=r.filter(x=>t(x[2])>0).length;
+  return el('div','ml-card',el('h3','ml-t',`Top ${p.pos} against the ${nx.opp_name}, last ${r.length} games`),el('p','ml-look',`The best ${p.pos} each week averaged ${Math.round(av)} yards and ${p.pos==='QB'?'threw':'scored'} a touchdown in ${tdn} of ${r.length}.`),
+   el('table','ml-td',el('thead','',el('tr','',el('th','','Player'),el('th','','Week'),el('th','',lab),el('th','','TD'))),el('tbody','',...r.map(([wk,x,g])=>el('tr','',el('td','',plink(x.name,x.team),el('small','',x.team)),el('td','',String(wk)),el('td','',String(k(g))),el('td','',String(t(g))))))))}
+// ---- injuries ----
+const work=x=>x.pos==='QB'?`${x.attempts} passes a game`:x.pos==='RB'?`${x.carries} carries and ${x.targets} targets a game`:`${x.targets} targets a game`;
+const gainText=(x,g)=>`${g.before} to ${g.after} ${x.pos==='QB'?'passes':x.pos==='RB'?'carries and targets':'targets and carries'} (${g.n} game${g.n===1?'':'s'})`;
+function outNote(p,nx){const r=dash.data('injuries').data.filter(x=>x.team===p.team&&x.status!=='Questionable'&&x.name!==p.name).map(x=>[x,x.gain.find(g=>g.name===p.name)]).filter(x=>x[1]);
+  return nx?r.slice(0,2).map(([x,g])=>el('p','ml-look',el('strong','',`With ${x.name} out: `),`his work has gone from ${gainText(x,g)}.`)):[]}
+dash.draw('inj',e=>{if(!ready(e,'injuries','players','games'))return;const d=dash.data('injuries').data;if(!d.length){e.replaceChildren(el('p','ml-m','No regulars listed as out right now.'));return}
+  e.replaceChildren(...d.map(x=>el('article','ml-card',el('div','ml-top',el('h3','ml-t',plink(x.name,x.team)),el('span','ml-tag'+(x.status==='Questionable'||x.status==='Missed last game'?'':' strong'),x.status)),el('div','ml-s ml-m',`${x.pos}, ${x.team}, week ${x.week} against ${x.opp}. ${work(x)}.`),
+   ...(x.gain.length?[el('div','ml-sub',x.status==='Questionable'?'If he sits':'More work without him'),...x.gain.map(g=>el('p','ml-look',plink(g.name,g.team),el('span','ml-m',': '+gainText(x,g))))]:x.next.length?[el('p','ml-look',el('strong','','Next in line: '),x.next.join(', ')+(x.missed?'. No clear change in the games he missed.':'. He has not missed a game, so there is nothing to compare.'))]:[]))))});
+// ---- weather at kickoff, outdoor stadiums only ----
+const SITE={KAN00:[39.05,-94.48],CHI98:[41.86,-87.62],BOS00:[42.09,-71.26],BAL00:[39.28,-76.62],NYC01:[40.81,-74.07],NAS00:[36.17,-86.77],PIT00:[40.45,-80.02],CIN00:[39.1,-84.52],DEN00:[39.74,-105.02],CAR00:[35.23,-80.85],WAS00:[38.91,-76.86],TAM00:[27.98,-82.5],JAX00:[30.32,-81.64],SEA00:[47.6,-122.33],PHI00:[39.9,-75.17],BUF00:[42.77,-78.79],GNB00:[44.5,-88.06],CLE00:[41.51,-81.7],SFO01:[37.4,-121.97],MIA00:[25.96,-80.24]};
+const WX={};let wxAsked=false;
+function loadWx(){if(wxAsked)return;const g=dash.data('games').data.filter(x=>x.outdoor==='yes'&&SITE[x.sid]);if(!g.length)return;wxAsked=true;
+  const days=g.map(x=>x.sort.slice(0,10)).sort(),u='https://api.open-meteo.com/v1/forecast?latitude='+g.map(x=>SITE[x.sid][0])+'&longitude='+g.map(x=>SITE[x.sid][1])+'&hourly=temperature_2m,precipitation_probability,precipitation,snowfall,wind_speed_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York&start_date='+days[0]+'&end_date='+new Date(Date.parse(days.at(-1)+'T12:00Z')+864e5).toISOString().slice(0,10);
+  fetch(u).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(a=>{[].concat(a).forEach((x,i)=>{const h=x.hourly,j=h.time.indexOf(g[i].sort.slice(0,10)+'T'+g[i].sort.slice(10,12)+':00');if(j<0)return;const s=k=>(h[k]||[]).slice(j,j+4).filter(v=>v!=null);
+     if(!s('temperature_2m').length||!s('wind_speed_10m').length)return;WX[g[i].id]={t:Math.round(h.temperature_2m[j]),w:Math.round(Math.max(...s('wind_speed_10m'))),g:Math.round(Math.max(0,...s('wind_gusts_10m'))),p:Math.max(0,...s('precipitation_probability')),r:s('precipitation').reduce((x,y)=>x+y,0),s:s('snowfall').reduce((x,y)=>x+y,0)}});
+   redraw('games','tdgames','pcard')}).catch(()=>{})}
+function wxLine(x){if(!x)return null;loadWx();if(x.outdoor!=='yes')return null;const w=WX[x.id];if(!w)return null;
+  const wet=w.p>=30?`, ${w.p}% chance of ${w.s>0?'snow':'rain'}`:'',note=w.w>=20?' Teams have thrown for about 36 fewer yards than usual in wind this strong.':w.w>=15?' Teams have thrown for about 20 fewer yards than usual in wind like this.':'';
+  return el('p','ml-look ml-s',el('strong','','Weather: '),`${w.t}°F, wind up to ${w.w} mph${w.g>=w.w+10?` (gusts ${w.g})`:''}${wet}.`,note?el('strong','',note):null)}
+// ---- results ----
+S.rk='td';S.rw=null;$$('#rk').forEach(x=>x.addEventListener('change',()=>{S.rk=x.value;redraw('rlist')}));
+const RS=()=>dash.data('results').data,graded=a=>a.filter(x=>x.result==='hit'||x.result==='miss');
+const etNow=()=>new Date().toLocaleString('sv-SE',{timeZone:'America/New_York'}).slice(0,16).replace(' ','');
+const started=x=>x.result||!dash.data('games').data.some(g=>g.id===x.game&&g.sort>etNow());
+const pastRate=a=>{const h=dash.data('history').data.filter(x=>x.scope==='past');return a.reduce((s,x)=>{const f=h.find(y=>y.fam===x.fam);return s+(f?(x.tier==='Strong'?f.strong_pct:f.flag_pct)||0:0)},0)/100};
+const groups=()=>{const d=RS();return [['Best touchdown chances','td','top'],['Touchdown long shots','td','long'],['Strong matchups','mu','Strong'],['Good matchups','mu','Good']].map(([l,k,t])=>{const a=graded(d.filter(x=>x.kind===k&&x.tier===t)),h=a.filter(x=>x.result==='hit').length;return {l,k,n:a.length,h,e:k==='td'?a.reduce((s,x)=>s+x.chance,0)/100:pastRate(a)}})};
+dash.draw('rsum',e=>{if(dash.data('results').status!=='ok'){e.textContent='—';return}const g=groups(),t=k=>g.filter(x=>x.k===k).reduce((s,x)=>[s[0]+x.h,s[1]+x.n],[0,0]),[a,b]=t('td'),[c,d]=t('mu'),w=RS().filter(x=>!x.result&&started(x)).length;
+  e.textContent=b+d?`So far: ${a} of ${b} touchdown picks and ${c} of ${d} matchups have hit.${w?` ${w} more ${w===1?'is':'are'} in progress or waiting on stats.`:''}${b+d<100?' That is too few to judge yet.':''}`:'No picks have been graded yet.'});
+dash.draw('rtable',e=>{if(!ready(e,'results','history','games'))return;const T=(...c)=>el('tr','',...c);
+  e.replaceChildren(el('table','rs-t',el('thead','',T(el('th','','Pick type'),el('th','','Hit'),el('th','','Expected'),el('th','','Graded'),el('th','','Hit rate'))),el('tbody','',...groups().map(x=>T(el('td','',x.l),el('td','',String(x.h)),el('td','',x.n?x.e.toFixed(1):'—'),el('td','',String(x.n)),el('td','',x.n?Math.round(100*x.h/x.n)+'%':'—'))))))});
+dash.draw('rw',e=>{const ok=dash.data('results').status==='ok'&&dash.data('games').status==='ok',w=ok?[...new Set(RS().filter(started).map(x=>x.week))].sort((a,b)=>b-a):[];if(S.rw==null&&w.length)S.rw=w[0];e.replaceChildren(...w.map(k=>new Option('Week '+k,k)));e.value=S.rw;e.onchange=()=>{S.rw=+e.value;redraw('rlist')}});
+dash.draw('rlist',e=>{if(!ready(e,'results','games','players'))return;const all=RS().filter(started),wk=S.rw??Math.max(...all.map(x=>x.week)),r=all.filter(x=>x.week===wk&&x.kind===S.rk);
+  if(!r.length){e.replaceChildren(el('p','ml-m','No picks here yet.'));return}const by=new Map();r.forEach(x=>{if(!by.has(x.game))by.set(x.game,[]);by.get(x.game).push(x)});
+  const word={hit:'Hit',miss:'Miss',void:'Out',push:'Push'};
+  e.replaceChildren(...[...by].map(([g,a])=>{const [,,aw,hm]=g.split('_');return el('article','ml-card',el('h3','ml-t',`${aw} at ${hm}`),...a.map(x=>el('div','rs-r',el('b',x.result==='hit'||x.result==='miss'?x.result:'wait',word[x.result]||'Waiting'),x.kind==='td'?el('span','',plink(x.player,x.team),el('span','ml-s ml-m',` ${x.chance}%${x.tier==='long'?', long shot':''}`)):
+    el('span','',`${x.name} ${/^(QB|RB|TE|WR) /.test(x.fam)?x.fam:x.fam.toLowerCase()}`,el('span','ml-s ml-m',` #${x.att_rank} vs #${x.dfn_rank}. ${x.actual==null?`Needs over ${x.bar}`:`Had ${x.actual}, needed over ${x.bar}`}`)))))}))});
 }
