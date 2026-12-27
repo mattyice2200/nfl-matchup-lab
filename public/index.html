@@ -30,7 +30,7 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 .ml-h1{font:400 clamp(30px,6vw,44px)/1.08 var(--font-anthropic-serif);margin:0 0 8px}
 .ml-h2{font-size:var(--cds-font-size-title);font-weight:var(--cds-font-weight-medium);line-height:1.25;margin:28px 0 4px}
 .ml-p{margin:0 0 12px;max-width:68ch}.ml-m{color:var(--color-fg-muted)}
-.ml-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--color-border-line);margin:16px 0 4px}
+.ml-tabs{position:relative;display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--color-border-line);margin:16px 0 4px}
 .ml-tab{flex:none;min-height:44px;padding:0 12px;border:0;background:none;color:var(--color-fg-muted);font:inherit;cursor:pointer;border-bottom:3px solid transparent}
 .ml-tab[aria-selected=true]{color:var(--color-fg);font-weight:600;border-color:var(--color-fg)}
 .ml-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}
@@ -77,6 +77,7 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 <button class="ml-tab" role="tab" data-tab="grid" aria-selected="true">Grid</button>
 <button class="ml-tab" role="tab" data-tab="matchups" aria-selected="false">Best matchups</button>
 <button class="ml-tab" role="tab" data-tab="touchdowns" aria-selected="false">Touchdowns</button>
+<button class="ml-tab" role="tab" data-tab="players" aria-selected="false">Players</button>
 <button class="ml-tab" role="tab" data-tab="experts" aria-selected="false">Expert picks</button>
 <button class="ml-tab" role="tab" data-tab="compare" aria-selected="false">Compare teams</button>
 <button class="ml-tab" role="tab" data-tab="rankings" aria-selected="false">Rankings</button>
@@ -149,6 +150,29 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 <h2 class="ml-h2" id="td-check">Has the estimate been right?</h2>
 <p class="ml-p ml-m">Each week from week 5 on was replayed using only what was known before kickoff. The closer the two percentages, the better. This tests the estimate, not whether it beats sportsbook prices.</p>
 <div class="dash-skeleton" data-draw="tdcheck"></div>
+</section>
+
+<section class="ml-sec" id="players" hidden>
+<style>
+.pl-in{width:100%;max-width:440px;min-height:48px;padding:0 14px;font:inherit;font-size:16px;border:1px solid var(--color-border-line);border-radius:10px;background:var(--color-bg);color:var(--color-fg)}
+.pl-res{display:grid;max-width:440px;margin:6px 0 14px}
+.pl-res button{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:6px 4px;font:inherit;text-align:left;color:inherit;background:none;border:0;border-bottom:1px solid var(--color-border-line);cursor:pointer}
+.pl-name{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--color-border-line);text-underline-offset:3px}
+.pl-h{font-size:26px;font-weight:700;line-height:1.15;margin:0}
+.pl-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
+.pl-hits{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.pl-hits b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
+.pl-bars{position:relative;display:flex;gap:3px;height:150px;align-items:flex-end;margin-top:22px}
+.pl-bars>div{flex:1;position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.pl-bars i{display:block;border-radius:3px 3px 0 0;min-height:2px;background:color-mix(in srgb,var(--color-fg) 28%,transparent)}.pl-bars i.o{background:var(--c1)}
+.pl-bars span{position:relative;z-index:1;align-self:center;padding:0 2px;border-radius:3px;background:var(--color-panel);text-align:center;font-size:13px;line-height:18px;font-variant-numeric:tabular-nums}
+.pl-bars hr{position:absolute;left:0;right:0;margin:0;border:0;border-top:2px dashed var(--color-fg);pointer-events:none}
+.pl-wk{display:flex;gap:3px;margin-top:4px}.pl-wk span{flex:1;text-align:center;font-size:13px;color:var(--color-fg-muted)}
+.pl-log{overflow-x:auto}.pl-log th,.pl-log td{white-space:nowrap}
+</style>
+<div class="ml-ctl" style="display:block"><label for="pq">Search any QB, RB, WR or TE</label>
+<input class="pl-in" id="pq" type="search" placeholder="Player or team" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+<div class="pl-res" data-draw="plist"></div>
+<div class="dash-skeleton" data-draw="pcard" aria-live="polite"></div>
 </section>
 
 <section class="ml-sec" id="experts" hidden>

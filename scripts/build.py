@@ -272,11 +272,23 @@ for y,tr in((SEASON-1,[SEASON-2]),(SEASON,[SEASON-2,SEASON-1])):
     for lo,hi,lab in((.1,.2,'10–20%'),(.2,.3,'20–30%'),(.3,.4,'30–40%'),(.4,.5,'40–50%'),(.5,1.01,'Over 50%')):
         b=[x for x in T if lo<=x[0]<hi]
         if b: tdh.append(dict(key=f'{y} {lab}',season=str(y)+(' so far' if y==SEASON else ''),band=lab,n=len(b),said=round(100*sum(x[0] for x in b)/len(b),1),scored=round(100*sum(x[1] for x in b)/len(b),1)))
-lastg=max((g for g in sg if done(g)),key=lambda g:g['gameday'])
+# ---- players: every game this season for the search page ----
+LOG=('attempts','passing_yards','passing_tds','passing_interceptions','carries','rushing_yards','rushing_tds','targets','receptions','receiving_yards','receiving_tds')
+byp=dd(list)
+for r in pl:
+    if r['position'] in SKILL and f(r['attempts'])+f(r['carries'])+f(r['targets'])>0: byp[r['player_id']].append(r)
+players=[]
+for i,rs in byp.items():
+    rs.sort(key=lambda r:int(r['week']));z=rs[-1]
+    players.append(dict(id=i,name=z['player_display_name'],pos=z['position'],team=z['team'],status=inj.get((str(wks[0]),z['team'],z['player_display_name']),'') if wks else '',
+      log=[[int(r['week']),r['opponent_team']]+[int(f(r[c])) for c in LOG] for r in rs]))
+players.sort(key=lambda p:-sum(g[3]*.4+g[7]+g[11] for g in p['log']))
+counted={r['id'] for r in cur}  # final scores can post hours before the stats do
+lastg=max((g for g in sg if g['game_id'] in counted),key=lambda g:g['gameday'])
 info=[dict(season=SEASON,week=wks[0] if wks else None,through=datetime.strptime(lastg['gameday'],'%Y-%m-%d').strftime('%b %-d, %Y'),through_week=int(lastg['week']),games=len(games))]
 os.makedirs('out',exist_ok=True)
 me=open(os.path.abspath(__file__)).read()
-for n,rows in(('ranks',ranks),('games',games),('flags',fl),('history',hist),('slate',slate),('td_players',tdp),('td_check',tdh),('info',info)):
+for n,rows in(('ranks',ranks),('games',games),('flags',fl),('history',hist),('slate',slate),('td_players',tdp),('td_check',tdh),('players',players),('info',info)):
     meta=[dict(label='Source',value='nflverse public data (github.com/nflverse)')]+([dict(label='build.py',value=me,type='code',lang='python')] if n=='info' else [])
     json.dump(dict(rows=rows,meta=meta),open(f'out/{n}.json','w'),ensure_ascii=False,allow_nan=False)
 assert len(ranks)==32*18*2*2,len(ranks)
