@@ -22,13 +22,14 @@ def picks(td, flags, games):
     return out
 
 def grade(r, act):
+    team = r['off'] if r['kind'] == 'mu' else r['team']
+    if f"{r['game']} {team}" not in act['team']:
+        return  # nothing new; keep what we have
+    r['result'] = ''  # start over each time, so finished stats replace early ones
+    r['early'] = r['game'] in act.get('early', [])
     if r['kind'] == 'mu':
-        t = act['team'].get(f"{r['game']} {r['off']}")
-        if t:
-            r['actual'] = v = t[RAW[r['fam']]]
-            r['result'] = 'push' if v == r['bar'] else 'hit' if v > r['bar'] else 'miss'
-        return
-    if f"{r['game']} {r['team']}" not in act['team']:
+        r['actual'] = v = act['team'][f"{r['game']} {r['off']}"][RAW[r['fam']]]
+        r['result'] = 'push' if v == r['bar'] else 'hit' if v > r['bar'] else 'miss'
         return
     n = act['td'].get(f"{r['game']} {r['pid']}")
     if n is not None:

@@ -272,20 +272,39 @@ for y,tr in((SEASON-1,[SEASON-2]),(SEASON,[SEASON-2,SEASON-1])):
     for lo,hi,lab in((.1,.2,'10–20%'),(.2,.3,'20–30%'),(.3,.4,'30–40%'),(.4,.5,'40–50%'),(.5,1.01,'Over 50%')):
         b=[x for x in T if lo<=x[0]<hi]
         if b: tdh.append(dict(key=f'{y} {lab}',season=str(y)+(' so far' if y==SEASON else ''),band=lab,n=len(b),said=round(100*sum(x[0] for x in b)/len(b),1),scored=round(100*sum(x[1] for x in b)/len(b),1)))
+# ---- early stats: games that are final but not in nflverse's finished files yet ----
+import quick
+R=get(f'weekly_rosters/roster_weekly_{SEASON}.csv',False);final={r['id'] for r in cur};early={};late=[];ids={};person={}
+for r in R:
+    if r.get('smart_id') and r['gsis_id']: ids[r['smart_id'].lower()]=r['gsis_id'];person[r['gsis_id']]=(r['full_name'],r['position'])
+for r in pl: person[r['player_id']]=(r['player_display_name'],r['position'])
+for g in sg:
+    if not done(g) or g['game_id'] in final: continue
+    try:
+        blob=quick.fetch(g['game_id'])
+        if not blob: continue
+        PQ,TQ,score=quick.tally(blob,g['home_team'],g['away_team'],ids)
+        if (score[g['home_team']],score[g['away_team']])!=(int(f(g['home_score'])),int(f(g['away_score']))): raise ValueError('score does not match the schedule')
+    except Exception as e:
+        print('early stats skipped for',g['game_id'],repr(e));continue
+    row=lambda t,x:defaultdict_row(x,week=g['week'],team=t,opponent_team=g['away_team'] if t==g['home_team'] else g['home_team'],game_id=g['game_id'])
+    def defaultdict_row(x,**k): return dd(int,{**x,**k})
+    late+=[row(t,{**x,'player_id':i,'player_display_name':person[i][0],'position':person[i][1]}) for (t,i),x in PQ.items() if i in person]
+    early[g['game_id']]=(TQ,score)
 # ---- players: every game this season for the search page ----
 LOG=('attempts','passing_yards','passing_tds','passing_interceptions','carries','rushing_yards','rushing_tds','targets','receptions','receiving_yards','receiving_tds')
 byp=dd(list)
-for r in pl:
+for r in pl+late:
     if r['position'] in SKILL and f(r['attempts'])+f(r['carries'])+f(r['targets'])>0: byp[r['player_id']].append(r)
 players=[]
 for i,rs in byp.items():
     rs.sort(key=lambda r:int(r['week']));z=rs[-1]
-    players.append(dict(left=sum(g['game_type']=='REG' and g['game_id'] not in {r['id'] for r in cur} and z['team'] in(g['home_team'],g['away_team']) for g in sg),id=i,name=z['player_display_name'],pos=z['position'],team=z['team'],status=inj.get((str(wks[0]),z['team'],z['player_display_name']),'') if wks else '',
+    players.append(dict(left=sum(g['game_type']=='REG' and g['game_id'] not in final and g['game_id'] not in early and z['team'] in(g['home_team'],g['away_team']) for g in sg),id=i,name=z['player_display_name'],pos=z['position'],team=z['team'],status=inj.get((str(wks[0]),z['team'],z['player_display_name']),'') if wks else '',
       log=[[int(r['week']),r['opponent_team']]+[int(f(r[c])) for c in LOG] for r in rs]))
 players.sort(key=lambda p:-sum(g[3]*.4+g[7]+g[11] for g in p['log']))
 # ---- injuries: who is out, and who picked up the work in games he missed ----
 snaps={(int(r['week']),r['team'],r['player']):f(r['offense_snaps']) for r in get(f'snap_counts/snap_counts_{SEASON}.csv',False)}
-R=get(f'weekly_rosters/roster_weekly_{SEASON}.csv',False);rw=dd(int)
+rw=dd(int)
 for r in R: rw[r['team']]=max(rw[r['team']],int(r['week']))
 ros={(r['team'],r['gsis_id']):r['status'] for r in R if int(r['week'])==rw[r['team']]}
 use=dd(dict)  # (team, player id) -> week -> (pass attempts, carries, targets)
@@ -330,9 +349,15 @@ for r in games: r.update(outdoor='yes' if venue[r['id']]['roof']=='outdoors' els
 actuals=dict(team={f"{r['id']} {r['t']}":{k:r[k] for k in('pts','ry','py','sk','to','qbr','rbr','rbc','tec','wrc')} for r in cur},
   td={f"{r['game_id']} {r['player_id']}":f(r['rushing_tds'])+f(r['receiving_tds']) for r in pl},
   snaps=[f"{w} {t} {n}" for (w,t,n),s in snaps.items() if s>0],snap_weeks=sorted({f"{w} {t}" for (w,t,n) in snaps}))
+for gid,(TQ,score) in early.items():
+    for t,x in TQ.items():
+        by={k:sum(r[c] for r in late if r['game_id']==gid and r['team']==t and r['position']==p) for k,p,c in(('qbr','QB','rushing_yards'),('rbr','RB','rushing_yards'),('rbc','RB','receiving_yards'),('tec','TE','receiving_yards'),('wrc','WR','receiving_yards'))}
+        actuals['team'][f'{gid} {t}']=dict(pts=score[t],ry=x['rushing_yards'],py=x['passing_yards']-abs(x['sack_yards_lost']),sk=x['sacks_suffered'],to=x['passing_interceptions']+x['fumbles_lost_total'],**by)
+for r in late: actuals['td'][f"{r['game_id']} {r['player_id']}"]=r['rushing_tds']+r['receiving_tds']
+actuals['early']=sorted(early)
 counted={r['id'] for r in cur}  # final scores can post hours before the stats do
 lastg=max((g for g in sg if g['game_id'] in counted),key=lambda g:g['gameday'])
-info=[dict(season=SEASON,week=wks[0] if wks else None,through=datetime.strptime(lastg['gameday'],'%Y-%m-%d').strftime('%b %-d, %Y'),through_week=int(lastg['week']),counted=len(counted),waiting=sum(done(g) and g['game_id'] not in counted for g in sg),games=len(games))]
+info=[dict(season=SEASON,week=wks[0] if wks else None,through=datetime.strptime(lastg['gameday'],'%Y-%m-%d').strftime('%b %-d, %Y'),through_week=int(lastg['week']),counted=len(counted),waiting=sum(done(g) and g['game_id'] not in counted and g['game_id'] not in early for g in sg),early=sorted(early),games=len(games))]
 os.makedirs('out',exist_ok=True)
 me=open(os.path.abspath(__file__)).read()
 for n,rows in(('ranks',ranks),('games',games),('flags',fl),('history',hist),('slate',slate),('td_players',tdp),('td_check',tdh),('players',players),('injuries',injuries),('_actuals',actuals),('info',info)):

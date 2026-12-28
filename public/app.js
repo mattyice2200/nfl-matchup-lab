@@ -21,7 +21,7 @@ $$('[data-scope]').forEach(s=>s.addEventListener('change',()=>{S.scope=s.value;$
 dash.draw('headline',e=>{const f=dash.data('flags'),i=dash.data('info');if(f.status!=='ok'||i.status!=='ok'||!i.data[0]){e.textContent='—';return}
   const n=i.data[0],t=f.data.filter(r=>r.week===n.week),b=t[0];
   if(n.week==null){e.textContent='The season is over. Matchups return when the next schedule has games to play.';return}
-  e.textContent=(b?`Top matchup left in week ${n.week}: ${b.text} `:`No matchup clears the bar in week ${n.week}. `)+`Rankings include games through ${n.through}${n.waiting?`, with ${n.waiting} finished game${n.waiting===1?'':'s'} still waiting on stats`:''}.`});
+  e.textContent=(b?`Top matchup left in week ${n.week}: ${b.text} `:`No matchup clears the bar in week ${n.week}. `)+`Rankings include games through ${n.through}${n.waiting?`, with ${n.waiting} finished game${n.waiting===1?'':'s'} still waiting on stats`:''}.${n.early?.length?` Results and player pages also have early stats from ${n.early.length} game${n.early.length===1?'':'s'} that just ended.`:''}`});
 dash.draw('wk',e=>{const g=dash.data('games');const w=g.status==='ok'?[...new Map(g.data.map(r=>[r.week,r.week_name]))]:[];if(S.wk==null&&w.length)S.wk=w[0][0];
   e.replaceChildren(...w.map(([k,n])=>new Option(n,k)));e.value=S.wk;e.onchange=()=>{S.wk=+e.value;S.all=false;redraw('picks','more','games')}});
 const wkOf=()=>S.wk??dash.data('games').data[0]?.week;
@@ -170,7 +170,7 @@ dash.draw('pcard',e=>{if(!ready(e,'players','slate','td_players','games','injuri
   chk.append(el('h3','ml-t','How often does he go over?'),el('div','ml-ctl',el('label','','Stat',st),el('label','','Line',ln)),out,el('p','ml-s ml-m','Past games only, and a handful of games is a small sample. The line starts near his average, so type in your sportsbook’s number.'));
   const H=p.pos==='QB'?[['Pass yds',3],['TD',4],['INT',5],['Rush yds',7],['Rush TD',8]]:p.pos==='RB'?[['Carries',6],['Rush yds',7],['Rush TD',8],['Catches',10],['Rec yds',11],['Rec TD',12]]:[['Targets',9],['Catches',10],['Rec yds',11],['Rec TD',12],['Rush yds',7]];
   const dv=nx?defCard(p,nx):null;
-  const log=el('div','ml-card',el('h3','ml-t','Game log'),el('div','pl-log',el('table','ml-td',el('thead','',el('tr','',el('th','','Week'),...H.map(h=>el('th','',h[0])))),el('tbody','',...g.slice().reverse().map(x=>el('tr','',el('td','',`${x[0]} vs ${x[1]}`),...H.map(h=>el('td','',String(x[h[1]])))))))));
+  const log=el('div','ml-card',el('h3','ml-t','Game log'),(dash.data('info').data[0]?.early||[]).some(id=>id.split('_').slice(2).includes(p.team))?el('p','ml-s ml-m ml-look','The latest game uses early stats, which are replaced when the finished ones post.'):null,el('div','pl-log',el('table','ml-td',el('thead','',el('tr','',el('th','','Week'),...H.map(h=>el('th','',h[0])))),el('tbody','',...g.slice().reverse().map(x=>el('tr','',el('td','',`${x[0]} vs ${x[1]}`),...H.map(h=>el('td','',String(x[h[1]])))))))));
   upd();e.replaceChildren(el('div','pl-grid',side,chk),el('div','pl-grid',...[dv,log].filter(Boolean)));e.lastChild.style.marginTop='12px'});
 
 // ---- how the opponent has done against his position ----
@@ -207,8 +207,8 @@ dash.draw('rw',e=>{const ok=dash.data('results').status==='ok'&&dash.data('games
 dash.draw('rlist',e=>{if(!ready(e,'results','games','players'))return;const all=RS().filter(started),wk=S.rw??Math.max(...all.map(x=>x.week)),r=all.filter(x=>x.week===wk&&x.kind===S.rk);
   if(!r.length){e.replaceChildren(el('p','ml-m','No picks here yet.'));return}const by=new Map();r.forEach(x=>{if(!by.has(x.game))by.set(x.game,[]);by.get(x.game).push(x)});
   const word={hit:'Hit',miss:'Miss',void:'Out',push:'Push'};
-  e.replaceChildren(...[...by].map(([g,a])=>{const [,,aw,hm]=g.split('_');return el('article','ml-card',el('h3','ml-t',`${aw} at ${hm}`),...a.map(x=>el('div','rs-r',el('b',x.result==='hit'||x.result==='miss'?x.result:'wait',word[x.result]||'Waiting'),x.kind==='td'?el('span','',plink(x.player,x.team),el('span','ml-s ml-m',` ${x.chance}%${x.tier==='long'?', long shot':''}`)):
-    el('span','',`${x.name} ${/^(QB|RB|TE|WR) /.test(x.fam)?x.fam:x.fam.toLowerCase()}`,el('span','ml-s ml-m',` #${x.att_rank} vs #${x.dfn_rank}. ${x.actual==null?`Needs over ${x.bar}`:`Had ${x.actual}, needed over ${x.bar}`}`)))))}))});
+  e.replaceChildren(...[...by].map(([g,a])=>{const [,,aw,hm]=g.split('_');return el('article','ml-card',el('h3','ml-t',`${aw} at ${hm}`),...a.map(x=>el('div','rs-r',el('b',x.result==='hit'||x.result==='miss'?x.result:'wait',word[x.result]||'Waiting'),x.kind==='td'?el('span','',plink(x.player,x.team),el('span','ml-s ml-m',` ${x.chance}%${x.tier==='long'?', long shot':''}${x.early&&x.result?' (early stats)':''}`)):
+    el('span','',`${x.name} ${/^(QB|RB|TE|WR) /.test(x.fam)?x.fam:x.fam.toLowerCase()}`,el('span','ml-s ml-m',` #${x.att_rank} vs #${x.dfn_rank}. ${x.actual==null?`Needs over ${x.bar}`:`Had ${x.actual}, needed over ${x.bar}${x.early?' (early stats)':''}`}`)))))}))});
 
 // ---- contract incentives ----
 const IN={rec:[g=>g[10],n=>n===1?'catch':'catches','rec','receptions'],rcy:[g=>g[11],n=>'receiving yard'+(n===1?'':'s'),'rcy','receiving yards'],rctd:[g=>g[12],n=>'receiving TD'+(n===1?'':'s'),'td','receiving TDs'],rutd:[g=>g[8],n=>'rushing TD'+(n===1?'':'s'),'td','rushing TDs'],

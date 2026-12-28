@@ -3,9 +3,12 @@ on:
   push:
     branches: [main]
     paths: ['scripts/**', '.github/workflows/refresh.yml']
-  schedule: # UTC: every morning, plus Tuesday and Friday afternoon (Eastern)
+  schedule: # UTC. Every morning, Tuesday and Friday afternoon, and soon after each game window
     - cron: '37 17 * * 2,5'
     - cron: '7 15 * * *'
+    - cron: '47 21 * * 0' # Sunday, after the 1 PM games
+    - cron: '53 0 * * 1' # Sunday, after the 4 PM games
+    - cron: '23 5 * * 0,1,2,5' # after Saturday, Sunday, Monday and Thursday night games
   workflow_dispatch:
 permissions:
   contents: write
