@@ -54,8 +54,8 @@ $$('#tp').forEach(s=>s.addEventListener('change',()=>{S.tp=s.value;S.tall=false;
 dash.calc('tdpro',{inputs:['td_players','primer'],title:'Touchdown chances with expert picks',description:'Each player’s estimate, marked where the weekly expert write-up likes or avoids him',fn:(players,picks)=>players.map(p=>{const m=picks.find(k=>k.week===p.week&&k.player===p.player);return {...p,pro:m?(m.kind==='start'?'Pro likes him':'Pro avoids him'):''}})});
 const tdRows=()=>{const c=dash.data('tdpro');return c.status==='ok'?c.data.filter(r=>r.week===tdWeek()&&(!S.tp||r.pos===S.tp)):[]};
 const tdAll=()=>{const c=dash.data('tdpro');return c.status==='ok'?c.data.filter(r=>r.week===tdWeek()):[]};
-dash.draw('tdsum',e=>{const r=tdAll();if(!r.length){e.textContent='—';return}const n=r.slice(0,3),v=r.filter(x=>x.expected-x.tds>=1.5).sort((a,b)=>(b.expected-b.tds)-(a.expected-a.tds))[0],u=r.filter(x=>x.tds-x.expected>=2.5).sort((a,b)=>(b.tds-b.expected)-(a.tds-a.expected))[0];
-  e.textContent='Best chances: '+n.map(x=>`${x.player} (${x.chance}%)`).join(', ')+'.'+(v?` Due for more: ${v.player} has ${v.tds} touchdown${v.tds===1?'':'s'} on chances usually worth about ${Math.round(v.expected)}.`:'')+(u?` Running hot: ${u.player} has ${u.tds} on chances worth about ${Math.round(u.expected)}.`:'')});
+dash.draw('tdsum',e=>{const r=tdAll();if(!r.length){e.textContent='—';return}const n=r.slice(0,3);
+  e.textContent='Best chances: '+n.map(x=>`${x.player} (${x.chance}%)`).join(', ')+'.'});
 dash.draw('tdgames',e=>{if(!ready(e,'td_players','games'))return;const all=tdAll(),g=dash.data('games').data.filter(x=>x.week===tdWeek());if(!g.length)return noGames(e);
   const one=x=>{const m=(f,v)=>mark('td_players','key='+encodeURIComponent(x.key),f,v),n=[x.pro,x.status].filter(Boolean).join(' · ');
    return el('div','ml-tp',el('div','',el('span','big',m('chance',x.chance),'%'),el('div','ml-s ml-m',m('fair',x.fair))),el('div','',el('strong','',plink(x.player,x.team)),el('span','ml-s ml-m',` ${x.pos}, ${x.team}`),el('p','ml-s ml-m',m('why',x.why)),n?el('p','ml-s',n):null))};
@@ -65,7 +65,7 @@ dash.draw('tdgames',e=>{if(!ready(e,'td_players','games'))return;const all=tdAll
 dash.draw('tdlist',e=>{if(!ready(e,'td_players'))return;e.classList.remove('dash-skeleton');const r=tdRows();if(!r.length){e.replaceChildren(el('p','ml-m','No players to show.'));return}
   const h=(f,l)=>{const t=el('th','',l);t.dataset.field=f;t.scope='col';return t};
   const t=el('table','ml-td',el('thead','',el('tr','',h('player','Player'),h('chance','Chance %'),h('fair','Fair odds'),h('tds','TDs'),h('near','Near goal'))),
-   el('tbody','',...(S.tall?r:r.slice(0,20)).map(x=>{const n=[x.matchup==='average'?'':x.matchup[0].toUpperCase()+x.matchup.slice(1)+' matchup',x.pro,x.status].filter(Boolean).join(' · ');
+   el('tbody','',...(S.tall?r:r.slice(0,20)).map(x=>{const n=[x.snap==null?'':`${x.snap}% of snaps last game`,x.pro,x.status].filter(Boolean).join(' · ');
     const tr=el('tr','',el('td','',el('strong','',plink(x.player,x.team)),el('small','',`${x.pos}, ${x.team} vs ${x.opp}`),n?el('small','',n):null),el('td','big',String(x.chance)),el('td','',x.fair),el('td','',String(x.tds)),el('td','',String(x.near)));tr.dataset.key=x.key;return tr})));
   t.dataset.source='tdpro';t.dataset.rowKey='key';e.replaceChildren(t)});
 dash.draw('tdmore',e=>{const n=tdRows().length;if(n<=20||S.tall){e.replaceChildren();return}const b=el('button','ml-btn',`Show all ${n} players`);b.type='button';b.onclick=()=>{S.tall=true;redraw('tdlist','tdmore')};e.replaceChildren(b)});
@@ -247,16 +247,19 @@ function legsFor(week){const now=etNow(),live=new Set(dash.data('games').data.fi
   const byP=new Map(P().map(p=>[p.name+p.team,p])),pro=dash.data('primer').data,wx=new Map(dash.data('weather').data.map(w=>[w.id,w])),bonus=incs();
   return dash.data('legs').data.filter(x=>live.has(x.game)&&kinds.has(x.s)).map(x=>{const why=[];let q=0;const p=byP.get(x.player+x.team),r=x.s==='win'?null:oppRank(x),e=pro.find(k=>k.week===x.week&&k.player===x.player),w=wx.get(x.game);let hit=null;
     if(p){const v=p.log.map(LG[x.s]),l=v.slice(-5);hit=v.filter(y=>y>=x.line).length;why.push(`He has done it in ${hit} of ${v.length} games, ${l.filter(y=>y>=x.line).length} of the last ${l.length}.`)}
-    if(r){const what=x.s==='td'?(x.pos==='RB'||x.pos==='QB'?`${x.pos} rushing touchdowns`:`touchdown catches by ${x.pos}s`):x.s==='py'?'passing yards':x.s==='ptd'?'passing touchdowns':x.s==='ry'?`${x.pos} rushing yards`:`${x.pos} receiving yards`;if(r>=23){q+=1;why.push(`Good matchup: ${teamName(x.opp)} rank #${r} of 32 against ${what}.`)}else if(r<=8){q-=1.5;why.push(`Tough matchup: ${teamName(x.opp)} rank #${r} against ${what}.`)}}
+    if(r){const what=x.s==='td'?(x.pos==='RB'||x.pos==='QB'?`${x.pos} rushing touchdowns`:`touchdown catches by ${x.pos}s`):x.s==='py'?'passing yards':x.s==='ptd'?'passing touchdowns':x.s==='ry'?`${x.pos} rushing yards`:`${x.pos} receiving yards`;if(r>=23){q+=x.s==='td'?0:1;why.push(`Good matchup: ${teamName(x.opp)} rank #${r} of 32 against ${what}.`)}else if(r<=8){q-=x.s==='td'?0:1.5;why.push(`Tough matchup: ${teamName(x.opp)} rank #${r} against ${what}.`)}}
     if(e){q+=e.kind==='start'?.7:-2;why.push(e.kind==='start'?'Derek Brown likes him this week.':'Derek Brown would avoid him this week.')}
     if(w&&w.w>=15&&/^(rec|rcy|py|ptd)$/.test(x.s)){q-=1.5;why.push(`Wind up to ${w.w} mph could hurt passing.`)}
     if(x.q){q-=4;why.push('Listed as questionable.')}
     if(p&&bonus.some(b=>b.p.id===p.id&&b.need&&b.amount>=2e5&&({rec:'rec',rcy:'rcy',ry:'ry',rctd:'td',rutd:'td',td:'td',py:'py'})[b.stat]===x.s)){q+=.4;why.push('Has a contract bonus tied to this stat.')}
     if(x.s==='win')why.push(`Listed at ${x.odds>0?'+':''}${x.odds} on the moneyline.`);
     return {...x,p:x.p/100,q,why,k:legKey(x)}})}
-function craft(week,target,n,same,keep,avoid){const all=legsFor(week),by=new Map();all.forEach(x=>{if(!by.has(x.game))by.set(x.game,[]);by.get(x.game).push(x)});
+// with no leg count chosen, use fewer legs when the kinds picked are long shots on their own (touchdowns)
+function craft(week,target,n,same,keep,avoid){if(n)return craftN(week,target,n,same,keep,avoid);const goal=100/(100+target),off=r=>Math.abs(Math.log(r.p/r.goal));let best=null;
+  for(let w=Math.max(2,keep.length+1,Math.min(6,Math.round(Math.log(goal)/Math.log(.6))));w>=Math.max(2,keep.length);w--){const r=craftN(week,target,w,same,keep,avoid);if(r&&(!best||off(r)<off(best)))best=r;if(best&&off(best)<.1)break}return best}
+function craftN(week,target,n,same,keep,avoid){const all=legsFor(week),by=new Map();all.forEach(x=>{if(!by.has(x.game))by.set(x.game,[]);by.get(x.game).push(x)});
   const goal=100/(100+target);keep=keep.map(k=>all.find(x=>x.k===k)).filter(Boolean);if(by.size===1)same=true;
-  const want=n||Math.max(2,keep.length+1,Math.min(6,Math.round(Math.log(goal)/Math.log(.6)))),clash=(x,c)=>c.some(y=>y.game===x.game&&(!same||(y.player&&y.player===x.player)||y.s==='win'&&x.s==='win'));
+  const want=n||Math.max(2,keep.length+1,Math.min(6,Math.round(Math.log(goal)/Math.log(.6)))),clash=(x,c)=>c.some(y=>y.game===x.game&&(!same||(y.player&&y.player===x.player)||y.s==='win'&&x.s==='win'||y.s==='td'&&x.s==='td'&&y.team===x.team));
   if(keep.length>=want&&keep.length)return {legs:keep,p:keep.reduce((a,x)=>a*x.p,1),same,goal};
   const good=all.filter(x=>x.q>-3),pool=good.length>=want?good:all;let best=null;if(!pool.length)return null;
   for(let t=0;t<4000;t++){const c=keep.slice();let ok=true;while(c.length<want-1){let x=null;for(let i=0;i<12;i++){const y=pool[Math.random()*pool.length|0];if(!clash(y,c)&&(!x||y.q>x.q&&Math.random()<.7))x=y}if(!x){ok=false;break}c.push(x)}if(!ok)continue;

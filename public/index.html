@@ -140,19 +140,19 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 <p class="ml-p" data-draw="tdsum" data-source="td_players"></p>
 <h2 class="ml-h2" id="td-games">Picks for every game</h2>
 <p class="ml-p ml-m">Chance is an estimate that the player runs in or catches at least one touchdown. Fair odds are the break-even price for that chance: a bet is only worth a look if your sportsbook pays more.</p>
-<p class="ml-p ml-m">Long shots are less likely to score, but have goal-line work or fewer touchdowns than their chances usually produce.</p>
+<p class="ml-p ml-m">Long shots are less likely to score, but get looks close to the goal line.</p>
 <div class="ml-list dash-skeleton" data-draw="tdgames"></div>
 <h2 class="ml-h2" id="td-players">Everyone, most likely first</h2>
 <div class="ml-ctl"><label>Position<select class="dash-select" id="tp"><option value="">All</option><option>RB</option><option>WR</option><option>TE</option><option>QB</option></select></label></div>
 <div class="dash-skeleton" data-draw="tdlist"></div>
 <div data-draw="tdmore"></div>
-<p class="ml-s ml-m ml-look">Near goal is his carries and targets inside the 10-yard line over the team’s last 4 games. The estimate uses where each carry and target came from, recent role, the opponent and the betting line. Players back from a long absence may be missing. Check who is active.</p>
+<p class="ml-s ml-m ml-look">Near goal is his carries and targets inside the 10-yard line over the team’s last 4 games. The estimate uses where each carry and target came from, how much he is on the field, his touchdowns this season and last, injuries, the betting line and, a little, the opponent. Players back from a long absence may be missing. Check who is active.</p>
 <h2 class="ml-h2" id="td-grid">Touchdown grid</h2>
 <p class="ml-p ml-m">Same idea as the first tab, ranked by touchdowns per game. Green on both sides is a good spot. Ties share a rank.</p>
 <div class="ml-ctl"><label>Games<select class="dash-select" data-scope><option value="season">Whole season</option><option value="last4">Last 4 games</option></select></label></div>
 <div class="ml-scroll dash-skeleton" data-draw="tdgrid"></div>
 <h2 class="ml-h2" id="td-check">Has the estimate been right?</h2>
-<p class="ml-p ml-m">Each week from week 5 on was replayed using only what was known before kickoff. The closer the two percentages, the better. This tests the estimate, not whether it beats sportsbook prices.</p>
+<p class="ml-p ml-m">Each week from week 4 on was replayed using only what was known before kickoff. The closer the two percentages, the better. This tests the estimate, not whether it beats sportsbook prices.</p>
 <div class="dash-skeleton" data-draw="tdcheck"></div>
 </section>
 
@@ -186,7 +186,11 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 <h3 class="ml-t" id="pb-test" style="margin-top:22px">Does it work? The builder replayed on past seasons</h3>
 <p class="ml-p ml-m">The builder made 30 parlays at each payout in every week from week 5 on, 2019 through 2026: 17,100 in all over 114 weeks. It used only what was known before kickoff.</p>
 <table class="rs-t" style="max-width:480px"><thead><tr><th>Payout</th><th>Predicted</th><th>Actually hit</th></tr></thead><tbody><tr><td>+200</td><td>33.3%</td><td>34.3%</td></tr><tr><td>+300</td><td>25.0%</td><td>26.6%</td></tr><tr><td>+500</td><td>16.7%</td><td>17.8%</td></tr><tr><td>+1000</td><td>9.1%</td><td>9.1%</td></tr><tr><td>+2500</td><td>3.9%</td><td>4.5%</td></tr></tbody></table>
-<p class="ml-s ml-m ml-look">Hits ran at or a little above the prediction in seven of the eight seasons, and about 8% below it so far in 2026. This tested catches, yards and passing legs, not touchdowns or winners. Past sportsbook prices were not available, so it shows the chances hold up, not that the bets make money. Players who sat out are not counted. Most parlays lose, and sportsbooks take a bigger cut with every leg.</p>
+<p class="ml-s ml-m ml-look">Hits ran at or a little above the prediction in seven of the eight seasons, and about 8% below it so far in 2026. This tested catches, yards and passing legs. Touchdowns have their own test below; winners were not tested. Past sportsbook prices were not available, so it shows the chances hold up, not that the bets make money. Players who sat out are not counted. Most parlays lose, and sportsbooks take a bigger cut with every leg.</p>
+<h3 class="ml-t" id="pb-tdtest" style="margin-top:22px">Touchdown-only parlays</h3>
+<p class="ml-p ml-m">Parlays of touchdown scorers from different games, drawn at random from everyone with at least a 28% chance, 600 for each week and size from 2019 through 2026. Each season was predicted with weights learned only from earlier ones.</p>
+<table class="rs-t" style="max-width:480px"><thead><tr><th>Scorers</th><th>Predicted</th><th>Actually hit</th></tr></thead><tbody><tr><td>2</td><td>14.1%</td><td>15.6%</td></tr><tr><td>3</td><td>5.3%</td><td>6.1%</td></tr><tr><td>4</td><td>2.0%</td><td>2.4%</td></tr></tbody></table>
+<p class="ml-s ml-m ml-look">Two scorers from the same team hit together about 7 to 11% less often than their separate chances suggest, so the builder does not pair them.</p>
 </section>
 
 <section class="ml-sec" id="players" hidden>

@@ -200,59 +200,44 @@ def chances(season):
         else: k='p'+('e' if q('air_yards') not in('','NA') and f(q('air_yards'))>=y else 'n')+('5' if y<=5 else '10' if y<=10 else '20' if y<=20 else '99')
         out.append((q('game_id'),q('posteam'),p,k,int((f(q('rush_touchdown')) if run else f(q('pass_touchdown')))==1 and q('td_player_id')==p),y))
     return out
-CH={y:chances(y) for y in(SEASON-2,SEASON-1,SEASON)}
+import props,scorers
+CH={y:chances(y) for y in range(SEASON-3,SEASON+1)}
 def rates(ys):
     n=dd(lambda:[0,0])
     for y in ys:
         for c in CH[y]: n[c[3]][0]+=1;n[c[3]][1]+=c[4]
     return {k:t/m for k,(m,t) in n.items()}
 SKILL=('QB','RB','WR','TE')
+info_={g['game_id']:g for g in G}
+wind_={r['id']:r['w'] for r in json.load(open(os.environ['WEATHER']))} if os.path.exists(os.environ.get('WEATHER','')) else {}
+people=get('players/players.csv');pfr={r['pfr_id']:r['gsis_id'] for r in people if r['pfr_id'] and r['gsis_id']};posn={r['gsis_id']:r['position'] for r in people}
+name_={r['gsis_id']:r['display_name'] for r in people};name_.update({r['player_id']:r['player_display_name'] for r in PL[SEASON]})
 def pgames(season,rate):
-    """One row per skill player per game: expected TDs from his chances, actual TDs, chances inside the 10."""
-    a=dd(lambda:[0.,0,0,0])
-    for g,t,p,k,td,y in CH[season]:
-        z=a[g,p];z[0]+=rate.get(k,0);z[1]+=td;z[2]+=y<=10;z[3]+=k[:2]=='pe'
-    return sorted((dict(w=int(r['week']),id=r['player_id'],n=r['player_display_name'],pos=r['position'],t=r['team'],o=r['opponent_team'],g=r['game_id'],x=a[r['game_id'],r['player_id']][0],td=a[r['game_id'],r['player_id']][1],i10=a[r['game_id'],r['player_id']][2],ez=a[r['game_id'],r['player_id']][3]) for r in PL[season] if r['position'] in SKILL and f(r['carries'])+f(r['targets'])>0),key=lambda r:r['w'])
-def tdmodel(P,it,avg):
-    """estimate(player rows so far, opponent, implied points) from games in P."""
-    al=dd(float);ng=dd(set);lg=dd(float)
-    for r in P: al[r['o'],r['pos']]+=r['x'];lg[r['pos']]+=r['x'];ng[r['o']].add(r['g'])
-    N=sum(len(v) for v in ng.values()) or 1
-    def est(h,o,imp):
-        pos=h[-1]['pos'];pr={'RB':.25,'WR':.15,'TE':.13,'QB':.1}[pos];l5=h[-5:]
-        base=.5*(sum(r['x'] for r in h)+3*pr)/(len(h)+3)+.5*(sum(r['x'] for r in l5)+2*pr)/(len(l5)+2)
-        m=lg[pos]/N;d=(al[o,pos]+6*m)/(len(ng[o])+6)/m if m else 1
-        return 1-math.exp(-base*d*((imp/avg)**.8 if imp else 1)),d
-    return est
-def tdtest(season,rate):
-    P=pgames(season,rate);gm={g['game_id']:g for g in G};out=[]
-    for w in range(5,max(r['w'] for r in P)+1):
-        past=[r for r in P if r['w']<w];H=dd(list)
-        for r in past: H[r['id']].append(r)
-        est=tdmodel(past,None,22.5)
-        for r in P:
-            if r['w']==w and r['id'] in H: out.append((est(H[r['id']],r['o'],implied(gm[r['g']],r['t']))[0],r['td']>0,r['g'],r['pos']))
-    return out
-P=pgames(SEASON,rates(CH));H=dd(list);tdp=[];tdh=[]
+    """One row per skill player per game he played: expected TDs from his chances, actual TDs, share of snaps."""
+    sn={(r['game_id'],pfr[r['pfr_player_id']]):(r['team'],f(r['offense_pct'])) for r in get(f'snap_counts/snap_counts_{season}.csv') if r['pfr_player_id'] in pfr and f(r['offense_snaps'])>0}
+    return scorers.games(CH[season],rate,sn,{**posn,**{r['player_id']:r['position'] for r in PL[season]}},{g['game_id']:(int(g['week']),g['home_team'],g['away_team']) for g in G if int(g['season'])==season and done(g)})
+rate_=rates([SEASON-2,SEASON-1]);prev_=scorers.last_season(pgames(SEASON-1,rate_));P=pgames(SEASON,rate_);H=dd(list);tdp=[];tdh=[]
 for r in P: H[r['id']].append(r)
-est=tdmodel(P,None,22.5);last={t:sorted({r['w'] for r in cur if r['t']==t})[-4:] for t in NICK}
+hurt={(int(r['week']),r['gsis_id']):r['report_status'] for r in get(f'injuries/injuries_{SEASON}.csv',False)}
+sc=scorers.Scorer(prev_).add(P);last={t:sorted({r['w'] for r in cur if r['t']==t})[-4:] for t in NICK}
 def odds(p):
     o=100*(1-p)/p if p<=.5 else -100*p/(1-p);o=5*round(o/5);return f'+{o}' if o>0 else str(o)
 for g in open_:
     if int(g['week']) not in wks: continue
     for t,o,qb in((g['away_team'],g['home_team'],g['away_qb_name']),(g['home_team'],g['away_team'],g['home_qb_name'])):
+        at=props.setting(g,t,wind_.get(g['game_id'],0)) or dict(home=t==g['home_team'],spread=0,implied=22.5,wind=0);wk_=int(g['week']);gone={i for (w,i),s in hurt.items() if w==wk_ and s in('Out','Doubtful')}
         for i,h in H.items():
-            z=h[-1];st=inj.get((g['week'],t,z['n']),'')
-            if z['t']!=t or z['w'] not in last[t][-2:] or st in('Out','Doubtful') or (z['pos']=='QB' and qb and z['n']!=qb): continue
-            p,d=est(h,o,implied(g,t))
+            z=dict(h[-1],n=name_.get(i,''));st=hurt.get((wk_,i),'')
+            if len(h)<2 or z['t']!=t or z['w'] not in last[t][-2:] or st in('Out','Doubtful') or (z['pos']=='QB' and qb and z['n']!=qb): continue
+            p,d=sc.chance(i,o,at,wk_,st=='Questionable',gone),sc.defense(o,z['pos'])
             if p<.12: continue
             l4=[r for r in h if r['w'] in last[t]]
-            tdp.append(dict(key=f"{g['week']} {i}",week=int(g['week']),week_name=WN.get(g['game_type'],f"Week {g['week']}"),player=z['n'],pos=z['pos'],team=t,opp=o,opp_name=NICK[o],chance=round(100*p),fair=odds(round(p,2)),tds=sum(r['td'] for r in h),games=len(h),near=sum(r['i10'] for r in l4),ez=sum(r['ez'] for r in l4),expected=round(sum(r['x'] for r in h),1),matchup='easier' if d>=1.12 else 'tougher' if d<=.88 else 'average',status='Questionable' if st=='Questionable' else '',kick=g['gameday']+g['gametime']))
+            tdp.append(dict(key=f"{g['week']} {i}",week=int(g['week']),week_name=WN.get(g['game_type'],f"Week {g['week']}"),player=z['n'],pos=z['pos'],team=t,opp=o,opp_name=NICK[o],chance=round(100*p),fair=odds(round(p,2)),tds=sum(r['td'] for r in h),games=len(h),near=sum(r['i10'] for r in l4),ez=sum(r['ez'] for r in l4),expected=round(sum(r['x'] for r in h),1),matchup='easier' if d>=1.12 else 'tougher' if d<=.88 else 'average',status='Questionable' if st=='Questionable' else '',kick=g['gameday']+g['gametime'],snap=round(100*sc.h[i][-1]['snap']) if h[-1]['snap'] is not None else None,implied=round(at['implied'],1),subs=[name_[q] for q in sorted(gone,key=lambda q:-sum(r['x'] for r in H.get(q,()))) if q in H and sc.vacated(i,t,z['pos'],wk_,[q])>=.1][:1]))
 tdp.sort(key=lambda r:(r['week'],-r['chance'],-r['expected']))
 def longshots(c):
-    """From players outside the top two with a 12-28% chance: those with goal-line work, touchdowns owed, or an easier matchup."""
-    c=[r for r in c if 12<=r['chance']<=28 and (r['near']+r['ez']>=3 or r['expected']-r['tds']>=1)]
-    return sorted(c,key=lambda r:-(r['near']+r['ez']+2*(r['expected']-r['tds'])+(2 if r['matchup']=='easier' else -2 if r['matchup']=='tougher' else 0)))[:2]
+    """Outside the top two with a 12-28% chance: the likeliest players who get looks close to the goal."""
+    c=[r for r in c if 12<=r['chance']<=28]
+    return sorted(c,key=lambda r:(r['near']+r['ez']<3,-r['chance']))[:2]
 for r in tdp: r.update(pick='',why='',game='')
 s_=lambda n,w:f"{n} {w}{'' if n==1 else 's'}"
 for g in open_:
@@ -263,15 +248,16 @@ for g in open_:
             b=[];u=[s_(r['near'],'look')+' inside the 10'] if r['near'] else []
             if r['ez']>=2: u.append(s_(r['ez'],'end-zone target'))
             if u: b.append(' and '.join(u)+' in the last 4 games')
-            if r['expected']-r['tds']>=1: b.append(f"{'No' if r['tds']==0 else r['tds']} TD{'' if r['tds']==1 else 's'} on chances usually worth about {round(r['expected'])}")
-            if r['matchup']!='average': b.append(r['matchup'].capitalize()+' matchup')
+            if r['snap'] is not None: b.append(f"On the field for {r['snap']}% of snaps last game")
+            if r['subs']: b.append(f"{r['subs'][0]} is out")
+            if r['implied']>=25 or r['implied']<=19: b.append(f"{NICK[r['team']]} expected to score about {round(r['implied'])}")
             t='. '.join(b)+'.' if b else f"{s_(r['tds'],'TD')} in {r['games']} games.";r.update(pick=kind,why=t)
-# test each season with chance values learned only from earlier seasons
-for y,tr in((SEASON-1,[SEASON-2]),(SEASON,[SEASON-2,SEASON-1])):
-    T=tdtest(y,rates(tr))
-    for lo,hi,lab in((.1,.2,'10–20%'),(.2,.3,'20–30%'),(.3,.4,'30–40%'),(.4,.5,'40–50%'),(.5,1.01,'Over 50%')):
-        b=[x for x in T if lo<=x[0]<hi]
-        if b: tdh.append(dict(key=f'{y} {lab}',season=str(y)+(' so far' if y==SEASON else ''),band=lab,n=len(b),said=round(100*sum(x[0] for x in b)/len(b),1),scored=round(100*sum(x[1] for x in b)/len(b),1)))
+# past seasons were tested with weights learned only from earlier ones; this season is tested here with weights from 2015-2025
+tdh=[dict(key=f"{r['season']} {r['band']}",**r) for r in scorers.MODEL['check']]
+T=[(1/(1+math.exp(-sum(p*q for p,q in zip(scorers.MODEL['weights'][r['pos']],x)))),r['td']>0) for r,x,_ in scorers.walk(P,prev_,lambda r:props.setting(info_[r['g']],r['t']),hurt)]
+for lo,hi,lab in((.1,.2,'10–20%'),(.2,.3,'20–30%'),(.3,.4,'30–40%'),(.4,.5,'40–50%'),(.5,1.01,'Over 50%')):
+    b=[x for x in T if lo<=x[0]<hi]
+    if b: tdh.append(dict(key=f'{SEASON} {lab}',season=f'{SEASON} so far',band=lab,n=len(b),said=round(100*sum(x[0] for x in b)/len(b),1),scored=round(100*sum(x[1] for x in b)/len(b),1)))
 # ---- early stats: games that are final but not in nflverse's finished files yet ----
 import quick
 R=get(f'weekly_rosters/roster_weekly_{SEASON}.csv',False);final={r['id'] for r in cur};early={};late=[];ids={};person={}
@@ -346,9 +332,7 @@ injuries.sort(key=lambda r:(rank_.get(r['status'],4),-(r['attempts']+r['carries'
 venue={g['game_id']:g for g in sg}
 for r in games: r.update(outdoor='yes' if venue[r['id']]['roof']=='outdoors' else 'no',sid=venue[r['id']]['stadium_id'])
 # ---- parlay legs: chances that players reach common lines, plus touchdowns and winners ----
-import props
-train=dd(list);info_={g['game_id']:g for g in G}
-wind_={r['id']:r['w'] for r in json.load(open(os.environ['WEATHER']))} if os.path.exists(os.environ.get('WEATHER','')) else {}
+train=dd(list)
 for y in range(SEASON-6,SEASON+1):
     for s,v in props.walk(props.games(PL[y]),info_).items(): train[s]+=v
 chance_=props.Chance(train);pg=props.games(pl);fc=props.Forecast().add(pg);ph=dd(list);legs=[]
