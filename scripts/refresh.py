@@ -1,10 +1,10 @@
 """Rebuild the numbers and copy them into public/data. Leaves the site as it was if anything fails."""
-import json, pathlib, subprocess, sys, tempfile
+import json, os, pathlib, subprocess, sys, tempfile
 import results, weather
 root = pathlib.Path(__file__).resolve().parent.parent
 data = root / 'public' / 'data'
 with tempfile.TemporaryDirectory() as tmp:
-    subprocess.run([sys.executable, str(root / 'scripts' / 'build.py')], cwd=tmp, check=True)
+    subprocess.run([sys.executable, str(root / 'scripts' / 'build.py')], cwd=tmp, check=True, env={**os.environ, 'WEATHER': str(data / 'weather.json')})
     files = {p.stem: json.loads(p.read_text())['rows'] for p in pathlib.Path(tmp, 'out').glob('*.json')}
 act = files.pop('_actuals')
 old = json.loads((data / 'info.json').read_text())[0]

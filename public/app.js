@@ -34,19 +34,19 @@ dash.draw('gw',e=>{const g=dash.data('slate'),w=g.status==='ok'?weeksOf(g.data).
 const slateRows=wk=>{const d=dash.data('slate').data,w=wk??S.gw??Math.min(...d.map(r=>r.week));return d.filter(r=>r.week===w&&r.scope===S.scope)};
 dash.draw('gt',e=>{const ok=dash.data('slate').status==='ok',r=ok?slateRows().sort((a,b)=>a.name<b.name?-1:1):[];e.replaceChildren(new Option('All teams',''),...r.map(x=>new Option(x.name,x.team)));e.value=S.gt;e.onchange=()=>{S.gt=e.value;redraw('grid')}});
 const GC=[['pass_gross','Passing'],['qb_rush','QB Rushing'],['rb_rush','RB Rushing'],['rb_rec','RB Receiving'],['te_rec','TE Receiving'],['wr_rec','WR Receiving']];
-const GF=[...GC.map(([k,n])=>['t_'+k,'Team '+n]),...GC.map(([k,n])=>['o_'+k,'Opp '+n])];
+const GF=[...GC.map(([k,n])=>['t_'+k,n]),...GC.map(([k,n])=>['o_'+k,'vs '+n])];
 const gridTable=(e,r,cols,sk,self)=>{
   const k=S[sk];r=r.slice().sort((a,b)=>k[1]!=='_'?(a[k]<b[k]?-1:1):k[0]==='t'?a[k]-b[k]:b[k]-a[k]);
   const th=(f,l,c)=>{const b=el('button','',l);b.type='button';b.setAttribute('aria-pressed',k===f);b.onclick=()=>{S[sk]=f;redraw(self)};const h=el('th',c||'',b);h.dataset.field=f;h.scope='col';return h};
   const row=x=>{const b=el('button','',x.name);b.type='button';b.setAttribute('aria-label',`Compare ${x.name} and ${x.opp_name}`);b.onclick=()=>{S.a=x.team;S.b=x.opp;show('compare');redraw('ta','tb','cmp')};
    const tr=el('tr','',el('td','n s',b),el('td','n',x.opp_name,x.played==='yes'?el('small','',' (final)'):null),...cols.map(([f],i)=>{const c=el('td',i===6?'o1':'',String(x[f])),g=i<6?x[f]:33-x[f];c.style.background=heat(g);return c}));tr.dataset.key=x.key;return tr};
-  const t=el('table','ml-g',el('thead','',el('tr','',th('name','Team','s'),th('opp_name','Opponent'),...cols.map(([f,l],i)=>th(f,l,i===6?'o1':'')))),el('tbody','',...r.map(row)));t.dataset.source='slate';t.dataset.rowKey='key';
+  const t=el('table','ml-g',el('thead','',(()=>{const a=el('th','s'),b=el('th',''),c=el('th','grp','Team offense: what it gains'),d=el('th','grp o1','Opponent defense: what it allows');c.colSpan=d.colSpan=6;return el('tr','',a,b,c,d)})(),el('tr','',th('name','Team','s'),th('opp_name','Opponent'),...cols.map(([f,l],i)=>th(f,l,i===6?'o1':'')))),el('tbody','',...r.map(row)));t.dataset.source='slate';t.dataset.rowKey='key';
   const x=e.scrollLeft;e.replaceChildren(t);e.scrollLeft=x};
 const noGames=e=>e.replaceChildren(el('p','ml-m','No games left on the schedule.'));
 dash.draw('grid',e=>{if(!ready(e,'slate'))return;let r=slateRows();if(!r.length)return noGames(e);
   if(S.gt){const t=r.find(x=>x.team===S.gt);r=r.filter(x=>x===t||(t&&x.team===t.opp))}gridTable(e,r,GF,'gs','grid')});
 const TC=[['pass','Passing TD'],['qb_rush','QB Rush TD'],['rb_rush','RB Rush TD'],['rb_rec','RB Rec TD'],['te_rec','TE Rec TD'],['wr_rec','WR Rec TD']];
-const TF=[...TC.map(([k,n])=>['t_td_'+k,'Team '+n]),...TC.map(([k,n])=>['o_td_'+k,'Opp '+n])];
+const TF=[...TC.map(([k,n])=>['t_td_'+k,n]),...TC.map(([k,n])=>['o_td_'+k,'vs '+n])];
 const tdWeek=()=>S.tw??dash.data('td_players').data[0]?.week;
 dash.draw('tdgrid',e=>{if(!ready(e,'slate','td_players'))return;const r=slateRows(tdWeek());if(!r.length)return noGames(e);gridTable(e,r,TF,'ts','tdgrid')});
 dash.draw('tw',e=>{const g=dash.data('td_players'),w=g.status==='ok'?weeksOf(g.data).sort((a,b)=>a[0]-b[0]):[];e.replaceChildren(...w.map(([k,n])=>new Option(n,k)));e.value=tdWeek();e.onchange=()=>{S.tw=+e.value;S.tall=false;redraw('tdsum','tdgames','tdlist','tdmore','tdgrid')}});

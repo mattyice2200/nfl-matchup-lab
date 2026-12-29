@@ -347,23 +347,26 @@ venue={g['game_id']:g for g in sg}
 for r in games: r.update(outdoor='yes' if venue[r['id']]['roof']=='outdoors' else 'no',sid=venue[r['id']]['stadium_id'])
 # ---- parlay legs: chances that players reach common lines, plus touchdowns and winners ----
 import props
-train=dd(list)
-for y in range(SEASON-4,SEASON+1):
-    for s,v in props.walk(props.games(PL[y])).items(): train[s]+=v
-chance_=props.Chance(train);pg=props.games(pl);fc=props.Forecast(pg);ph=dd(list);legs=[]
+train=dd(list);info_={g['game_id']:g for g in G}
+wind_={r['id']:r['w'] for r in json.load(open(os.environ['WEATHER']))} if os.path.exists(os.environ.get('WEATHER','')) else {}
+for y in range(SEASON-6,SEASON+1):
+    for s,v in props.walk(props.games(PL[y]),info_).items(): train[s]+=v
+chance_=props.Chance(train);pg=props.games(pl);fc=props.Forecast().add(pg);ph=dd(list);legs=[]
 for r in pg: ph[r['id']].append(r)
 for g in open_:
     if int(g['week']) not in wks: continue
     b=dict(game=g['game_id'],week=int(g['week']))
     for t,o,qb in((g['away_team'],g['home_team'],g['away_qb_name']),(g['home_team'],g['away_team'],g['home_qb_name'])):
-        for i,h in ph.items():
+        at=props.setting(g,t,wind_.get(g['game_id'],0))
+        for i,h in ph.items() if at else ():
             n,pos,tm=who[i];st=inj.get((g['week'],t,n),'')
             if tm!=t or len(h)<3 or h[-1]['w'] not in last[t][-2:] or st in('Out','Doubtful') or ros.get((t,i))=='RES' or (pos=='QB' and qb and n!=qb): continue
             for s,(_,ps,least,lines) in props.STATS.items():
-                m=fc.mean(h,o,s)
-                if pos not in ps or m<least: continue
+                if pos not in ps: continue
+                m0,m=fc.mean(h,o,s,at,int(g['week']))
+                if m0<least: continue
                 for L in lines:
-                    p=chance_(s,m,L)
+                    p=chance_(s,pos,m,L)
                     if .28<=p<=.9: legs.append(dict(b,player=n,pos=pos,team=t,opp=o,s=s,line=L,p=round(100*p,1),q=int(st=='Questionable')))
     ho,ao=num(g['home_moneyline']),num(g['away_moneyline'])
     if ho and ao:
