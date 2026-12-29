@@ -345,6 +345,34 @@ rank_={'Out':0,'Injured reserve':0,'Doubtful':1,'Missed last game':2,'Questionab
 injuries.sort(key=lambda r:(rank_.get(r['status'],4),-(r['attempts']+r['carries']+r['targets'])))
 venue={g['game_id']:g for g in sg}
 for r in games: r.update(outdoor='yes' if venue[r['id']]['roof']=='outdoors' else 'no',sid=venue[r['id']]['stadium_id'])
+# ---- parlay legs: chances that players reach common lines, plus touchdowns and winners ----
+import props
+train=dd(list)
+for y in range(SEASON-4,SEASON+1):
+    for s,v in props.walk(props.games(PL[y])).items(): train[s]+=v
+chance_=props.Chance(train);pg=props.games(pl);fc=props.Forecast(pg);ph=dd(list);legs=[]
+for r in pg: ph[r['id']].append(r)
+for g in open_:
+    if int(g['week']) not in wks: continue
+    b=dict(game=g['game_id'],week=int(g['week']))
+    for t,o,qb in((g['away_team'],g['home_team'],g['away_qb_name']),(g['home_team'],g['away_team'],g['home_qb_name'])):
+        for i,h in ph.items():
+            n,pos,tm=who[i];st=inj.get((g['week'],t,n),'')
+            if tm!=t or len(h)<3 or h[-1]['w'] not in last[t][-2:] or st in('Out','Doubtful') or ros.get((t,i))=='RES' or (pos=='QB' and qb and n!=qb): continue
+            for s,(_,ps,least,lines) in props.STATS.items():
+                m=fc.mean(h,o,s)
+                if pos not in ps or m<least: continue
+                for L in lines:
+                    p=chance_(s,m,L)
+                    if .28<=p<=.9: legs.append(dict(b,player=n,pos=pos,team=t,opp=o,s=s,line=L,p=round(100*p,1),q=int(st=='Questionable')))
+    ho,ao=num(g['home_moneyline']),num(g['away_moneyline'])
+    if ho and ao:
+        im=lambda x:100/(100+x) if x>0 else -x/(100-x)
+        for t,o,x,z in((g['home_team'],g['away_team'],ho,ao),(g['away_team'],g['home_team'],ao,ho)):
+            p=im(x)/(im(x)+im(z))
+            if .28<=p<=.9: legs.append(dict(b,player='',pos='',team=t,opp=o,s='win',line=0,p=round(100*p,1),q=0,odds=int(x)))
+for r in tdp:
+    if r['chance']>=28: legs.append(dict(game=r['game'],week=r['week'],player=r['player'],pos=r['pos'],team=r['team'],opp=r['opp'],s='td',line=1,p=r['chance'],q=int(r['status']=='Questionable')))
 # facts used to grade earlier picks (not published)
 actuals=dict(team={f"{r['id']} {r['t']}":{k:r[k] for k in('pts','ry','py','sk','to','qbr','rbr','rbc','tec','wrc')} for r in cur},
   td={f"{r['game_id']} {r['player_id']}":f(r['rushing_tds'])+f(r['receiving_tds']) for r in pl},
@@ -360,7 +388,7 @@ lastg=max((g for g in sg if g['game_id'] in counted),key=lambda g:g['gameday'])
 info=[dict(season=SEASON,week=wks[0] if wks else None,through=datetime.strptime(lastg['gameday'],'%Y-%m-%d').strftime('%b %-d, %Y'),through_week=int(lastg['week']),counted=len(counted),waiting=sum(done(g) and g['game_id'] not in counted and g['game_id'] not in early for g in sg),early=sorted(early),games=len(games))]
 os.makedirs('out',exist_ok=True)
 me=open(os.path.abspath(__file__)).read()
-for n,rows in(('ranks',ranks),('games',games),('flags',fl),('history',hist),('slate',slate),('td_players',tdp),('td_check',tdh),('players',players),('injuries',injuries),('_actuals',actuals),('info',info)):
+for n,rows in(('ranks',ranks),('games',games),('flags',fl),('history',hist),('slate',slate),('td_players',tdp),('td_check',tdh),('players',players),('injuries',injuries),('legs',legs),('_actuals',actuals),('info',info)):
     meta=[dict(label='Source',value='nflverse public data (github.com/nflverse)')]+([dict(label='build.py',value=me,type='code',lang='python')] if n=='info' else [])
     json.dump(dict(rows=rows,meta=meta),open(f'out/{n}.json','w'),ensure_ascii=False,allow_nan=False)
 assert len(ranks)==32*18*2*2,len(ranks)

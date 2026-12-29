@@ -7,7 +7,7 @@ const C=()=>dash.colors;
 const ready=(e,...ids)=>{const g=ids.map(i=>dash.data(i));if(g.some(x=>x.status==='loading'))return null;e.classList.remove('dash-skeleton');
   if(g.some(x=>x.status!=='ok')){e.replaceChildren(el('p','ml-m','This part could not load its data. Reload to try again.'));return null}return g.map(x=>x.data)};
 const redraw=(...n)=>n.forEach(x=>dash.draw(x));
-const tabs=['grid','matchups','touchdowns','players','incentives','injuries','experts','compare','rankings','results'];
+const tabs=['grid','matchups','touchdowns','parlay','players','incentives','injuries','experts','compare','rankings','results'];
 const show=(id,link=true)=>{$$('.ml-sec').forEach(s=>s.hidden=s.id!==id);$$('.ml-tab').forEach(t=>{const on=t.dataset.tab===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1});const at=$$('.ml-tab[aria-selected=true]')[0];if(at){const b=at.parentElement;b.scrollLeft=at.offsetLeft-(b.clientWidth-at.offsetWidth)/2}if(link)dash.setLink(id)};
 $$('.ml-tab').forEach((t,i,all)=>{t.addEventListener('click',()=>show(t.dataset.tab));t.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=all[(i+d+all.length)%all.length];n.focus();show(n.dataset.tab)}})});
 if(tabs.includes(location.hash.slice(1)))show(location.hash.slice(1),false);
@@ -233,4 +233,58 @@ dash.draw('inc',e=>{if(!ready(e,'incentives','players','injuries','info'))return
      return el('div','in-r',el('div','in-top',el('b','',`Needs ${incText(x)}`),el('b','',cash(x.amount)+(x.type==='raise'?' raise':''))),el('div','in-bar',i),el('p','ml-s ml-m',`${x.now} of ${x.target} ${x.f[3]}. He has done that in one game ${x.one} of ${x.n} times.${x.gone?'':` ${x.pct>=99?'Better than 99%':x.pct<1?'Under 1%':'About '+x.pct+'%'} to get there by season’s end.`}`),x.gone?null:b)}))};
   const done=a.filter(x=>!x.need);
   e.replaceChildren(...G.filter(g=>g[1].length).flatMap(([t,l])=>[el('h3','ml-t in-h',t),...l.sort((x,y)=>worth(y)-worth(x)).map(card)]),...(done.length?[el('h3','ml-t in-h','Already earned'),el('p','in-h',done.map(x=>`${x.player}, ${cash(x.amount)}${x.type==='raise'?' raise':''} for ${x.target} ${x.f[3]}`).join('; ')+'.')]:[]),...(a.length?[]:[el('p','ml-m','No incentives are being tracked right now.')]))});
+
+// ---- parlay builder ----
+const PB={target:500,legs:null,lock:new Set(),book:'',note:'',old:[]};
+const LS={td:()=>'to score a touchdown',rec:x=>`${x.line}+ catches`,rcy:x=>`${x.line}+ receiving yards`,ry:x=>`${x.line}+ rushing yards`,py:x=>`${x.line}+ passing yards`,ptd:x=>`${x.line}+ passing TD${x.line>1?'s':''}`,win:()=>'to win'};
+const LG={td:g=>g[8]+g[12],rec:g=>g[10],rcy:g=>g[11],ry:g=>g[7],py:g=>g[3],ptd:g=>g[4]};
+const amer=p=>{const o=p>=.5?-100*p/(1-p):100*(1-p)/p,r=Math.abs(o)>=1000?50:Math.abs(o)>=300?10:5,v=Math.round(o/r)*r;return v>0?'+'+v:String(v)};
+const teamName=t=>dash.data('slate').data.find(r=>r.team===t)?.name||t;
+const legKey=x=>[x.game,x.player||x.team,x.s,x.line].join('|');
+const oppRank=x=>{const r=dash.data('slate').data.find(r=>r.week===x.week&&r.team===x.team&&r.scope==='season');if(!r)return null;const pos=x.pos.toLowerCase(),k={td:x.pos==='QB'?'o_td_qb_rush':x.pos==='RB'?'o_td_rb_rush':`o_td_${pos}_rec`,rec:`o_${pos}_rec`,rcy:`o_${pos}_rec`,ry:`o_${pos}_rush`,py:'o_pass_gross',ptd:'o_td_pass'}[x.s];return k?r[k]:null};
+// legs on the board, each with the reasons for and against it
+function legsFor(week){const now=etNow(),live=new Set(dash.data('games').data.filter(g=>g.week===week&&g.sort>now).map(g=>g.id)),kinds=new Set($$('[data-pk]').filter(i=>i.checked).flatMap(i=>i.dataset.pk.split(' ')));
+  const byP=new Map(P().map(p=>[p.name+p.team,p])),pro=dash.data('primer').data,wx=new Map(dash.data('weather').data.map(w=>[w.id,w])),bonus=incs();
+  return dash.data('legs').data.filter(x=>live.has(x.game)&&kinds.has(x.s)).map(x=>{const why=[];let q=0;const p=byP.get(x.player+x.team),r=x.s==='win'?null:oppRank(x),e=pro.find(k=>k.week===x.week&&k.player===x.player),w=wx.get(x.game);let hit=null;
+    if(p){const v=p.log.map(LG[x.s]),l=v.slice(-5);hit=v.filter(y=>y>=x.line).length;why.push(`He has done it in ${hit} of ${v.length} games, ${l.filter(y=>y>=x.line).length} of the last ${l.length}.`)}
+    if(r){const what=x.s==='td'?(x.pos==='RB'||x.pos==='QB'?`${x.pos} rushing touchdowns`:`touchdown catches by ${x.pos}s`):x.s==='py'?'passing yards':x.s==='ptd'?'passing touchdowns':x.s==='ry'?`${x.pos} rushing yards`:`${x.pos} receiving yards`;if(r>=23){q+=1;why.push(`Good matchup: ${teamName(x.opp)} rank #${r} of 32 against ${what}.`)}else if(r<=8){q-=1.5;why.push(`Tough matchup: ${teamName(x.opp)} rank #${r} against ${what}.`)}}
+    if(e){q+=e.kind==='start'?.7:-2;why.push(e.kind==='start'?'Derek Brown likes him this week.':'Derek Brown would avoid him this week.')}
+    if(w&&w.w>=15&&/^(rec|rcy|py|ptd)$/.test(x.s)){q-=1.5;why.push(`Wind up to ${w.w} mph could hurt passing.`)}
+    if(x.q){q-=4;why.push('Listed as questionable.')}
+    if(p&&bonus.some(b=>b.p.id===p.id&&b.need&&b.amount>=2e5&&({rec:'rec',rcy:'rcy',ry:'ry',rctd:'td',rutd:'td',td:'td',py:'py'})[b.stat]===x.s)){q+=.4;why.push('Has a contract bonus tied to this stat.')}
+    if(x.s==='win')why.push(`Listed at ${x.odds>0?'+':''}${x.odds} on the moneyline.`);
+    return {...x,p:x.p/100,q,why,k:legKey(x)}})}
+function craft(week,target,n,same,keep,avoid){const all=legsFor(week),by=new Map();all.forEach(x=>{if(!by.has(x.game))by.set(x.game,[]);by.get(x.game).push(x)});
+  const goal=100/(100+target);keep=keep.map(k=>all.find(x=>x.k===k)).filter(Boolean);if(by.size===1)same=true;
+  const want=n||Math.max(2,keep.length+1,Math.min(6,Math.round(Math.log(goal)/Math.log(.6)))),clash=(x,c)=>c.some(y=>y.game===x.game&&(!same||(y.player&&y.player===x.player)||y.s==='win'&&x.s==='win'));
+  if(keep.length>=want&&keep.length)return {legs:keep,p:keep.reduce((a,x)=>a*x.p,1),same,goal};
+  const good=all.filter(x=>x.q>-3),pool=good.length>=want?good:all;let best=null;if(!pool.length)return null;
+  for(let t=0;t<4000;t++){const c=keep.slice();let ok=true;while(c.length<want-1){let x=null;for(let i=0;i<12;i++){const y=pool[Math.random()*pool.length|0];if(!clash(y,c)&&(!x||y.q>x.q&&Math.random()<.7))x=y}if(!x){ok=false;break}c.push(x)}if(!ok)continue;
+    const have=c.reduce((a,x)=>a*x.p,1),need=goal/have;if(need>.93||need<.22)continue;let z=null,zs=-9;for(let i=0;i<60;i++){const y=pool[Math.random()*pool.length|0];if(clash(y,c))continue;const s=-8*Math.abs(Math.log(y.p/need))+y.q*.5;if(s>zs){zs=s;z=y}}if(!z)continue;c.push(z);
+    const p=have*z.p,s=-10*Math.max(0,Math.abs(Math.log(p/goal))-.05)+c.reduce((a,x)=>a+x.q,0)/c.length-1.2*c.filter(x=>avoid.has(x.k)&&!keep.includes(x)).length-.6*(c.length-new Set(c.map(x=>x.s)).size)/c.length+Math.random()*.4;if(!best||s>best.s)best={legs:c,p,s,same,goal}}
+  return best}
+const pbWeek=()=>PB.week??dash.data('legs').data.reduce((a,x)=>Math.min(a,x.week),99);
+function build(){if(['legs','games','players','slate'].some(i=>dash.data(i).status!=='ok'))return;const own=parseInt($$('#pbo')[0]?.value,10),t=own>=100?Math.min(own,20000):PB.target,n=+($$('#pbn')[0]?.value||0);
+  const r=craft(pbWeek(),t,n,!!$$('#pbs')[0]?.checked,(PB.legs||[]).filter(x=>PB.lock.has(x.k)).map(x=>x.k),new Set((PB.legs||[]).map(x=>x.k)));PB.asked=t;PB.book='';
+  if(!r){PB.legs=null;PB.note='No parlay fits those choices. Try more kinds of legs, a different number of legs or another payout.'}else{PB.legs=r.legs;PB.same=r.legs.length>new Set(r.legs.map(x=>x.game)).size;PB.note=Math.abs(Math.log(r.p/r.goal))>.15?'This is the closest match those choices allow.':''}
+  PB.lock=new Set([...PB.lock].filter(k=>PB.legs?.some(x=>x.k===k)));redraw('parlay')}
+function swap(x){const keep=PB.legs.filter(y=>y!==x).map(y=>y.k),n=PB.legs.length,r=craft(pbWeek(),PB.asked,n,PB.same||!!$$('#pbs')[0]?.checked,keep,new Set([x.k]));if(r&&r.legs.length===n&&!r.legs.some(y=>y.k===x.k)){PB.legs=r.legs;PB.same=r.legs.length>new Set(r.legs.map(y=>y.game)).size;PB.note=Math.abs(Math.log(r.p/r.goal))>.15?'The payout moved with that swap.':''}else PB.note='No other leg fits there at that payout.';PB.lock.delete(x.k);PB.book='';redraw('parlay')}
+$$('[data-pt]').forEach((b,i,all)=>b.addEventListener('click',()=>{PB.target=+b.dataset.pt;all.forEach(o=>o.setAttribute('aria-pressed',o===b));$$('#pbo').forEach(o=>o.value='')}));
+$$('#pbo').forEach(i=>i.addEventListener('input',()=>$$('[data-pt]').forEach(b=>b.setAttribute('aria-pressed',!i.value&&+b.dataset.pt===PB.target))));
+$$('#pbgo').forEach(b=>b.addEventListener('click',build));
+dash.draw('pbw',e=>{const now=etNow(),g=dash.data('games').data.filter(x=>x.sort>now),w=weeksOf(g).sort((a,b)=>a[0]-b[0]);if(PB.week==null&&w.length)PB.week=(w.find(([k])=>g.filter(x=>x.week===k).length>=3)||w[0])[0];
+  e.replaceChildren(...w.map(([k,n])=>{const c=g.filter(x=>x.week===k).length;return new Option(`${n} (${c} game${c===1?'':'s'})`,k)}));e.value=PB.week;e.onchange=()=>{PB.week=+e.value;PB.legs=null;PB.note='';PB.lock.clear();redraw('parlay')}});
+dash.draw('parlay',e=>{if(!PB.legs){e.replaceChildren(PB.note?el('p','ml-p',PB.note):'');return}
+  const L=PB.legs,p=L.reduce((a,x)=>a*x.p,1),odds=1/p,one=Math.round(1/p),pays=v=>'$'+v.toLocaleString('en-US',{maximumFractionDigits:0});
+  const out=el('p','ml-look'),inp=el('input','dash-select');inp.type='number';inp.inputMode='numeric';inp.placeholder=amer(p);inp.style.cssText='width:130px;min-height:44px';inp.value=PB.book;
+  const judge=()=>{PB.book=inp.value;const v=parseInt(inp.value,10);if(!Number.isFinite(v)||Math.abs(v)<100){out.textContent='';return}const d=v>0?1+v/100:1+100/-v,ev=Math.round((p*d-1)*100);
+    out.replaceChildren(el('strong','',ev>=3?'Better than fair. ':ev>-3?'About fair. ':'Worse than fair. '),ev===0?'By these estimates, you would break even over many bets.':`By these estimates, betting $100 on this over and over would ${ev>0?'make':'lose'} about $${Math.abs(ev)} each time.`,PB.same&&ev>0?' Legs from one game are not independent, so do not trust that edge.':'',!PB.same&&ev>=25?' An edge that big usually means the sportsbook knows something, such as an injury. Check the news first.':'')};
+  inp.oninput=judge;
+  const leg=x=>{const pl=x.player&&P().find(y=>y.name===x.player&&y.team===x.team),lk=el('button','',PB.lock.has(x.k)?'Kept':'Keep'),sw=el('button','','Swap');lk.type=sw.type='button';lk.setAttribute('aria-pressed',PB.lock.has(x.k));lk.onclick=()=>{PB.lock.has(x.k)?PB.lock.delete(x.k):PB.lock.add(x.k);redraw('parlay')};sw.onclick=()=>swap(x);
+   return el('div','pb-leg',el('div','pb-row',el('b','',pl?plink(x.player,x.team):teamName(x.team),' ',LS[x.s](x)),el('span','',`${Math.round(100*x.p)}%`)),el('p','ml-s ml-m',`${x.player?`${x.pos}, ${x.team}`:x.team} against ${x.opp}. Fair price ${amer(x.p)}.`),...x.why.map(t=>el('p','ml-s ml-m',t)),el('div','pb-act',lk,sw))};
+  const again=el('button','ml-btn','Try another');again.type='button';again.onclick=build;const copy=el('button','ml-btn','Copy legs');copy.type='button';copy.onclick=()=>navigator.clipboard?.writeText(L.map(x=>`${x.player||teamName(x.team)} ${LS[x.s](x)}`).join('\n')+`\nFair price ${amer(p)}`).then(()=>copy.textContent='Copied',()=>copy.textContent='Could not copy');
+  const fr=String((1/p)<10?(1/p).toFixed(1):one).replace(/\.0$/,'');
+  e.replaceChildren(el('article','ml-card',el('div','pb-num',el('div','',el('b','',amer(p)),el('span','ml-s ml-m','fair price')),el('div','',el('b','',(100*p).toFixed(p<.1?1:0)+'%'),el('span','ml-s ml-m',`chance, about 1 in ${fr}`)),el('div','',el('b','',pays(10*odds)),el('span','ml-s ml-m','back on $10'))),
+   PB.note?el('p','ml-look',PB.note):'',PB.same?el('p','ml-look',el('strong','','Same-game legs: '),'they rise and fall together, so this chance is rough and your sportsbook will price it differently.'):'',
+   ...L.map(leg),el('div','pb-leg',el('div','ml-ctl',el('label','','What does your sportsbook pay?',inp)),out,el('p','ml-s ml-m','It will usually offer less than the fair price. Check that every player is active first.')),again,' ',copy));judge()});
 }

@@ -4,6 +4,7 @@ A free, public site with weekly NFL matchup ranks, touchdown chances and picks. 
 
 - `public/` is the site. Vercel serves it as is.
 - `scripts/refresh.py` rebuilds `public/data` from [nflverse](https://github.com/nflverse/nflverse-data) (Python 3, no packages).
+- `scripts/props.py` estimates the chance a player reaches a common line, for the parlay builder.
 - `scripts/quick.py` reads nflverse's raw NFL game files so results and player pages update soon after a game ends. nflverse's finished stats always replace them. Rankings wait for the finished stats.
 - `scripts/results.py` locks each pick at kickoff and grades it later. The record is `public/data/results.json`; do not delete it.
 - `.github/workflows/refresh.yml` runs the refresh every morning, Tuesday and Friday afternoon, and soon after each game window, and commits the result, which makes Vercel publish it. To run it now: Actions, Refresh NFL data, Run workflow.

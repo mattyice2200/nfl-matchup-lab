@@ -77,6 +77,7 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 <button class="ml-tab" role="tab" data-tab="grid" aria-selected="true">Grid</button>
 <button class="ml-tab" role="tab" data-tab="matchups" aria-selected="false">Best matchups</button>
 <button class="ml-tab" role="tab" data-tab="touchdowns" aria-selected="false">Touchdowns</button>
+<button class="ml-tab" role="tab" data-tab="parlay" aria-selected="false">Parlay builder</button>
 <button class="ml-tab" role="tab" data-tab="players" aria-selected="false">Players</button>
 <button class="ml-tab" role="tab" data-tab="incentives" aria-selected="false">Incentives</button>
 <button class="ml-tab" role="tab" data-tab="injuries" aria-selected="false">Injuries</button>
@@ -152,6 +153,36 @@ body{margin:0;padding:20px 16px 40px;background:var(--color-bg);color:var(--colo
 <h2 class="ml-h2" id="td-check">Has the estimate been right?</h2>
 <p class="ml-p ml-m">Each week from week 5 on was replayed using only what was known before kickoff. The closer the two percentages, the better. This tests the estimate, not whether it beats sportsbook prices.</p>
 <div class="dash-skeleton" data-draw="tdcheck"></div>
+</section>
+
+<section class="ml-sec" id="parlay" hidden>
+<style>
+.pb-set{display:grid;gap:14px;max-width:680px;margin:12px 0 18px}
+.pb-lab{font-size:14px;color:var(--color-fg-muted);margin:0 0 6px}
+.pb-chips{display:flex;flex-wrap:wrap;gap:8px}
+.pb-chips button,.pb-chips label{min-height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--color-border-line);border-radius:22px;background:var(--color-bg);color:inherit;font:inherit;font-size:15px;cursor:pointer}
+.pb-chips button[aria-pressed=true],.pb-chips label:has(input:checked){background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.pb-chips input[type=checkbox]{position:absolute;opacity:0;width:1px;height:1px}
+.pb-chips label:focus-within{outline:2px solid var(--color-fg);outline-offset:2px}
+.pb-go{min-height:50px;padding:0 24px;border:0;border-radius:10px;background:var(--c1);color:var(--color-bg);font:inherit;font-weight:700;font-size:17px;cursor:pointer;justify-self:start}
+.pb-num{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 6px}.pb-num b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.pb-leg{padding:12px 0;border-top:1px solid var(--color-border-line)}.pb-leg p{margin:2px 0;line-height:1.4}
+.pb-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.pb-row b{font-size:17px;line-height:1.3}.pb-row span{flex:none;font-variant-numeric:tabular-nums}
+.pb-act{display:flex;gap:8px;margin-top:8px}.pb-act button{min-height:44px;padding:0 14px;border:1px solid var(--color-border-line);border-radius:8px;background:var(--color-bg);color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.pb-act button[aria-pressed=true]{background:var(--color-fg);color:var(--color-bg)}
+</style>
+<h2 class="ml-h2" id="pb-h">Build a parlay</h2>
+<p class="ml-p ml-m">Pick a payout and the builder finds legs that combine to about that price, leaning toward good matchups.</p>
+<div class="pb-set">
+<div><p class="pb-lab" id="pb-t">Target payout</p><div class="pb-chips" role="group" aria-labelledby="pb-t"><button type="button" data-pt="200" aria-pressed="false">+200</button><button type="button" data-pt="300" aria-pressed="false">+300</button><button type="button" data-pt="500" aria-pressed="true">+500</button><button type="button" data-pt="1000" aria-pressed="false">+1000</button><button type="button" data-pt="2500" aria-pressed="false">+2500</button></div></div>
+<div class="ml-ctl" style="margin:0"><label for="pbo">Or type your own<input class="dash-select" id="pbo" type="number" inputmode="numeric" min="100" max="20000" step="50" placeholder="+750" style="width:130px;min-height:44px"></label>
+<label>Legs<select class="dash-select" id="pbn"><option value="0">Best fit</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label>Week<select class="dash-select" id="pbw" data-draw="pbw"></select></label></div>
+<div><p class="pb-lab" id="pb-k">Use these kinds of legs</p><div class="pb-chips" role="group" aria-labelledby="pb-k"><label><input type="checkbox" data-pk="td" checked>Touchdowns</label><label><input type="checkbox" data-pk="rec" checked>Catches</label><label><input type="checkbox" data-pk="rcy" checked>Receiving yards</label><label><input type="checkbox" data-pk="ry" checked>Rushing yards</label><label><input type="checkbox" data-pk="py ptd" checked>Passing</label><label><input type="checkbox" data-pk="win" checked>Winners</label><label><input type="checkbox" id="pbs">Allow same game</label></div></div>
+<button class="pb-go" type="button" id="pbgo">Build parlay</button>
+</div>
+<div data-draw="parlay" aria-live="polite"></div>
+<p class="ml-s ml-m ml-look">How good are the chances? Replayed on every game from week 5 on in 2025 and this season, using only earlier games, 3-leg parlays of catches, yards and passing legs given an 18% chance hit 18% of the time, and 5-leg parlays given 6% hit 6%. That makes the prices honest, not profitable. Most parlays lose, and sportsbooks take a bigger cut with every leg.</p>
 </section>
 
 <section class="ml-sec" id="players" hidden>
