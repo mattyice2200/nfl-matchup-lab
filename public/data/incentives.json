@@ -358,5 +358,25 @@
   "target": 101,
   "amount": 400000,
   "type": "raise"
+ },
+ {
+  "key": "Keenan Allen rcy 800",
+  "season": 2026,
+  "player": "Keenan Allen",
+  "team": "SF",
+  "stat": "rcy",
+  "target": 800,
+  "amount": 500000,
+  "type": "bonus"
+ },
+ {
+  "key": "Bam Knight ry 350",
+  "season": 2026,
+  "player": "Bam Knight",
+  "team": "ARI",
+  "stat": "ry",
+  "target": 350,
+  "amount": 105000,
+  "type": "bonus"
  }
 ]
