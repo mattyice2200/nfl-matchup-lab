@@ -366,7 +366,7 @@
   "team": "SF",
   "stat": "rcy",
   "target": 800,
-  "amount": 500000,
+  "amount": 1000000,
   "type": "bonus"
  },
  {
@@ -377,6 +377,46 @@
   "stat": "ry",
   "target": 350,
   "amount": 105000,
+  "type": "bonus"
+ },
+ {
+  "key": "Drake London rcy 1200",
+  "season": 2026,
+  "player": "Drake London",
+  "team": "ATL",
+  "stat": "rcy",
+  "target": 1200,
+  "amount": 1000000,
+  "type": "raise"
+ },
+ {
+  "key": "Keenan Allen rec 82",
+  "season": 2026,
+  "player": "Keenan Allen",
+  "team": "SF",
+  "stat": "rec",
+  "target": 82,
+  "amount": 1000000,
+  "type": "bonus"
+ },
+ {
+  "key": "Hunter Henry rec 60",
+  "season": 2026,
+  "player": "Hunter Henry",
+  "team": "NE",
+  "stat": "rec",
+  "target": 60,
+  "amount": 400000,
+  "type": "bonus"
+ },
+ {
+  "key": "Noah Fant rctd 5",
+  "season": 2026,
+  "player": "Noah Fant",
+  "team": "NO",
+  "stat": "rctd",
+  "target": 5,
+  "amount": 125000,
   "type": "bonus"
  }
 ]
